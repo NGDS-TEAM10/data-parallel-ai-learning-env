@@ -1,0 +1,12 @@
+replicaCount: 1
+nodeSelector:
+  ngds/role: management
+persistence:
+  enabled: true
+  storageClass: local-path
+  size: 50Gi
+storageClass:
+  name: ngds-rwx
+  defaultClass: false
+  reclaimPolicy: Retain
+  mountOptions: [vers=4.1]

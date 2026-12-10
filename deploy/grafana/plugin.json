@@ -1,0 +1,28 @@
+{
+  "type": "app",
+  "name": "NGDS 학습",
+  "id": "ngds-training-app",
+  "autoEnabled": true,
+  "info": {
+    "description": "분산 학습 작업 실행 및 결과 조회",
+    "author": { "name": "NGDS Team 10" },
+    "logos": { "small": "icon.svg", "large": "icon.svg" },
+    "screenshots": [],
+    "version": "1.0.0"
+  },
+  "dependencies": { "grafanaDependency": ">=12.1.0", "plugins": [] },
+  "includes": [
+    {
+      "type": "page",
+      "name": "학습 실행",
+      "path": "/a/ngds-training-app",
+      "role": "Viewer",
+      "addToNav": true,
+      "defaultNav": true
+    }
+  ],
+  "routes": [
+    { "path": "read/*", "url": "http://operations:8080", "method": "GET", "reqSignedIn": true },
+    { "path": "manage/*", "url": "http://operations:8080", "method": "POST", "reqRole": "Admin" }
+  ]
+}

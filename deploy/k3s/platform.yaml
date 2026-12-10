@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: operations
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: operations}
+  template:
+    metadata:
+      labels: {app: operations}
+    spec:
+      nodeSelector: {ngds/role: management}
+      serviceAccountName: operations
+      containers:
+        - name: operations
+          image: ngds-control:install
+          command: [python, -m, operations.server]
+          env:
+            - {name: NGDS_IMPLEMENTATIONS_DIR, value: /implementations}
+          envFrom:
+            - configMapRef: {name: platform-settings}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          volumeMounts:
+            - {name: runs, mountPath: /runs}
+            - {name: implementations, mountPath: /implementations, readOnly: true}
+      volumes:
+        - name: runs
+          persistentVolumeClaim: {claimName: runs}
+        - name: implementations
+          persistentVolumeClaim: {claimName: implementations, readOnly: true}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: operations
+spec:
+  selector: {app: operations}
+  ports:
+    - {name: http, port: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: grafana}
+  template:
+    metadata:
+      labels: {app: grafana}
+    spec:
+      nodeSelector: {ngds/role: management}
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 472
+      containers:
+        - name: grafana
+          image: grafana/grafana:12.1.0
+          ports:
+            - {name: http, containerPort: 3000}
+          env:
+            - {name: GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS, value: ngds-training-app}
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "false"}
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: grafana-admin, key: password}
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/grafana}
+            - {name: plugin, mountPath: /var/lib/grafana/plugins/ngds-training-app, readOnly: true}
+            - {name: dashboard, mountPath: /dashboards, readOnly: true}
+            - {name: provisioning, mountPath: /etc/grafana/provisioning/datasources/ngds.yaml, subPath: datasource.yaml, readOnly: true}
+            - {name: provisioning, mountPath: /etc/grafana/provisioning/dashboards/ngds.yaml, subPath: dashboards.yaml, readOnly: true}
+            - {name: provisioning, mountPath: /etc/grafana/provisioning/plugins/ngds.yaml, subPath: apps.yaml, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: grafana}
+        - name: plugin
+          configMap: {name: grafana-plugin}
+        - name: dashboard
+          configMap: {name: grafana-dashboard}
+        - name: provisioning
+          configMap: {name: grafana-provisioning}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  selector: {app: grafana}
+  ports:
+    - {name: http, port: 3000}
