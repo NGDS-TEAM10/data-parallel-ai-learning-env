@@ -1213,9 +1213,18 @@ System.register(
       return `CPU ${cpu}코어 · 메모리 ${memory}MiB · PyTorch ${threads}스레드`;
     }
 
+    function eventLoadPercent(pattern, event) {
+      const load = event.load_percent ?? pattern.load_percent;
+      return Number.isInteger(load) && load >= 1 && load <= 100 ? load : null;
+    }
+
     function patternLoadLabel(pattern) {
-      const min = pattern.generation?.min_load_percent ?? pattern.load_percent;
-      const max = pattern.generation?.max_load_percent ?? pattern.load_percent;
+      const loads = pattern.events.map((event) =>
+        eventLoadPercent(pattern, event),
+      );
+      if (!loads.length || loads.includes(null)) return "기록 없음";
+      const min = Math.min(...loads);
+      const max = Math.max(...loads);
       return min === max ? `${min}%` : `${min}–${max}%`;
     }
 
@@ -1301,10 +1310,11 @@ System.register(
             } else if (observed && included(event)) {
               status = " · 적용 기록 없음";
             }
+            const load = eventLoadPercent(pattern, event);
             return h(
               "li",
               { key: event.id },
-              `${event.node} · ${event.start_percent}–${event.end_percent}% · CPU 부하 ${event.load_percent ?? pattern.load_percent}%${status}`,
+              `${event.node} · ${event.start_percent}–${event.end_percent}% · CPU 부하 ${load === null ? "기록 없음" : `${load}%`}${status}`,
             );
           }),
         ),
