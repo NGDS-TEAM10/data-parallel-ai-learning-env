@@ -26,7 +26,8 @@ def create_pattern(data, nodes):
     max_duration = integer("max_duration_percent", min_duration, 100)
     first = integer("start_min_percent", 0, 100 - min_duration)
     last = integer("start_max_percent", first, 99)
-    load = integer("load_percent", 1, 100)
+    min_load = integer("min_load_percent", 1, 100)
+    max_load = integer("max_load_percent", min_load, 100)
     seed = (
         random.SystemRandom().getrandbits(32)
         if "seed" not in data
@@ -59,12 +60,13 @@ def create_pattern(data, nodes):
             }
         )
         earliest = start + duration + 1
+    for event in events:
+        event["load_percent"] = generator.randint(min_load, max_load)
     return {
         "id": f"pattern-{uuid4().hex[:16]}",
         "name": name.strip(),
         "created": time.time(),
         "seed": seed,
-        "load_percent": load,
         "nodes": nodes,
         "events": events,
         "generation": {
@@ -74,6 +76,8 @@ def create_pattern(data, nodes):
             "start_max_percent": last,
             "min_duration_percent": min_duration,
             "max_duration_percent": max_duration,
+            "min_load_percent": min_load,
+            "max_load_percent": max_load,
         },
     }
 

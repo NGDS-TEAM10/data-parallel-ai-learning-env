@@ -1172,6 +1172,12 @@ System.register(
       return `CPU ${cpu}코어 · 메모리 ${memory}MiB · PyTorch ${threads}스레드`;
     }
 
+    function patternLoadLabel(pattern) {
+      const min = pattern.generation?.min_load_percent ?? pattern.load_percent;
+      const max = pattern.generation?.max_load_percent ?? pattern.load_percent;
+      return min === max ? `${min}%` : `${min}–${max}%`;
+    }
+
     function PatternTimeline({ pattern, nodes, observed }) {
       const h = React.createElement;
       const theme = useTheme2();
@@ -1257,22 +1263,50 @@ System.register(
             return h(
               "li",
               { key: event.id },
-              `${event.node} · ${event.start_percent}–${event.end_percent}%${status}`,
+              `${event.node} · ${event.start_percent}–${event.end_percent}% · CPU 부하 ${event.load_percent ?? pattern.load_percent}%${status}`,
             );
           }),
         ),
       );
     }
 
-    const patternFields = [
-      ["min_events", "최소 발생 횟수", 1, 1, 16],
-      ["max_events", "최대 발생 횟수", 3, 1, 16],
-      ["start_min_percent", "가장 이른 시작 (%)", 20, 0, 99],
-      ["start_max_percent", "가장 늦은 시작 (%)", 75, 0, 99],
-      ["min_duration_percent", "최소 지속 길이 (%)", 6, 1, 100],
-      ["max_duration_percent", "최대 지속 길이 (%)", 12, 1, 100],
-      ["load_percent", "CPU 부하 강도 (%)", 80, 1, 100],
-      ["seed", "랜덤 seed (선택)", undefined, 0, 4294967295],
+    const patternRanges = [
+      {
+        title: "발생 횟수",
+        description:
+          "한 번의 학습에서 발생할 이벤트 수를 범위 안에서 뽑아요. 각 이벤트의 대상도 전체 컴퓨팅 노드에서 뽑아요.",
+        fields: [
+          ["min_events", "최소 횟수", 1, 1, 16],
+          ["max_events", "최대 횟수", 3, 1, 16],
+        ],
+      },
+      {
+        title: "시작 위치",
+        description:
+          "전체 스텝 중 몇 %를 마친 뒤 부하를 시작할지 정해요. 25%는 1,580스텝 중 395스텝을 마친 시점이에요.",
+        fields: [
+          ["start_min_percent", "가장 이른 시작 (%)", 20, 0, 99],
+          ["start_max_percent", "가장 늦은 시작 (%)", 75, 0, 99],
+        ],
+      },
+      {
+        title: "지속 길이",
+        description:
+          "전체 학습 스텝 대비 이벤트의 길이예요. 10%는 1,580스텝 학습에서 약 158스텝에 해당해요.",
+        fields: [
+          ["min_duration_percent", "최소 지속 길이 (%)", 6, 1, 100],
+          ["max_duration_percent", "최대 지속 길이 (%)", 12, 1, 100],
+        ],
+      },
+      {
+        title: "CPU 부하 강도",
+        description:
+          "75%면 부하 프로세스가 20ms 주기 중 15ms 동안 CPU 사용을 시도하고 나머지 시간에는 쉬어요. 실제 학습 속도는 Worker의 CPU 제한과 다른 작업의 영향을 받아요.",
+        fields: [
+          ["min_load_percent", "최소 강도 (%)", 60, 1, 100],
+          ["max_load_percent", "최대 강도 (%)", 90, 1, 100],
+        ],
+      },
     ];
 
     function TestPatterns() {
@@ -1312,12 +1346,33 @@ System.register(
         const form = event.currentTarget;
         const fields = new FormData(form);
         const payload = { name: fields.get("name").trim() };
-        for (const [key] of patternFields) {
-          const value = fields.get(key);
-          if (value !== "") payload[key] = Number(value);
+        for (const [key, value] of fields) {
+          if (key !== "name" && value !== "") payload[key] = Number(value);
         }
         if (await manage("/test-patterns", payload)) form.reset();
       }
+
+      const numericField = ([name, label, value, min, max], description) =>
+        h(
+          Field,
+          {
+            key: name,
+            label,
+            description,
+            htmlFor: `pattern-${name}`,
+            noMargin: true,
+          },
+          h(Input, {
+            id: `pattern-${name}`,
+            name,
+            type: "number",
+            min,
+            max,
+            defaultValue: value,
+            required: value !== undefined,
+            disabled: busy,
+          }),
+        );
 
       return h(
         "main",
@@ -1361,49 +1416,48 @@ System.register(
             style: { ...panel, display: "grid", gap: 16, marginBottom: 28 },
           },
           h(
-            Field,
-            {
-              label: "패턴 이름",
-              htmlFor: "ngds-pattern-name",
-              noMargin: true,
-            },
-            h(Input, {
-              id: "ngds-pattern-name",
-              name: "name",
-              required: true,
-              maxLength: 100,
-              disabled: busy,
-            }),
-          ),
-          h(
             "div",
-            { style: columns(190) },
-            ...patternFields.map(([name, label, value, min, max]) =>
-              h(
-                Field,
-                {
-                  key: name,
-                  label,
-                  htmlFor: `pattern-${name}`,
-                  noMargin: true,
-                },
-                h(Input, {
-                  id: `pattern-${name}`,
-                  name,
-                  type: "number",
-                  min,
-                  max,
-                  defaultValue: value,
-                  required: value !== undefined,
-                  disabled: busy,
-                }),
-              ),
+            { style: columns(300) },
+            h(
+              Field,
+              {
+                label: "패턴 이름",
+                htmlFor: "ngds-pattern-name",
+                noMargin: true,
+              },
+              h(Input, {
+                id: "ngds-pattern-name",
+                name: "name",
+                required: true,
+                maxLength: 100,
+                disabled: busy,
+              }),
+            ),
+            numericField(
+              ["seed", "랜덤 seed (선택)", undefined, 0, 4294967295],
+              "같은 노드 목록과 설정에 같은 seed를 입력하면 같은 패턴이 생성돼요.",
             ),
           ),
           h(
-            "p",
-            { style: { ...hint, margin: 0 } },
-            "대상은 컴퓨팅 노드 전체에서, 이벤트별 지속 길이는 지정한 범위에서 뽑아요.",
+            "div",
+            { style: columns(360) },
+            ...patternRanges.map(({ title, description, fields }) =>
+              h(
+                "fieldset",
+                { key: title, style: { ...panel, margin: 0, minWidth: 0 } },
+                h(
+                  "legend",
+                  { style: { padding: "0 5px", fontWeight: 600 } },
+                  title,
+                ),
+                h("p", { style: { ...hint, margin: "0 0 12px" } }, description),
+                h(
+                  "div",
+                  { style: columns(125) },
+                  ...fields.map((field) => numericField(field)),
+                ),
+              ),
+            ),
           ),
           h(
             "div",
@@ -1436,7 +1490,7 @@ System.register(
               "summary",
               { style: { cursor: "pointer", overflowWrap: "anywhere" } },
               h("strong", null, pattern.name),
-              ` · ${pattern.events.length}회 · CPU 부하 ${pattern.load_percent}% · seed ${pattern.seed}`,
+              ` · ${pattern.events.length}회 · CPU 부하 ${patternLoadLabel(pattern)} · seed ${pattern.seed}`,
             ),
             h(
               "div",
@@ -1773,7 +1827,7 @@ System.register(
                   ...(data.test_patterns ?? []).map((pattern) => ({
                     value: pattern.id,
                     label: pattern.name,
-                    description: `${pattern.events.length}회 · CPU 부하 ${pattern.load_percent}% · seed ${pattern.seed}`,
+                    description: `${pattern.events.length}회 · CPU 부하 ${patternLoadLabel(pattern)} · seed ${pattern.seed}`,
                   })),
                 ],
                 value: selectedPattern?.id ?? "",

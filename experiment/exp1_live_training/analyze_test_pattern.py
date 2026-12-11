@@ -88,6 +88,9 @@ def analyze(results, baseline):
                 {
                     "method": method,
                     "node": node,
+                    "configured_cpu_load_percent": event.get(
+                        "load_percent", pattern.get("load_percent")
+                    ),
                     "affected_first_step": begin + 1,
                     "affected_last_step": end,
                     "affected_steps": end - begin,

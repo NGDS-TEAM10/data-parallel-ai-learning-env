@@ -12,6 +12,7 @@ class PatternLoad:
                 event["id"],
                 total_steps * event["start_percent"] // 100,
                 total_steps * event["end_percent"] // 100,
+                event["load_percent"],
             )
             for event in pattern["events"]
             if event["node"] == node
@@ -22,13 +23,17 @@ class PatternLoad:
             else (os.cpu_count() or 1)
         )
         self.process_count = min(available_cpus, math.ceil(pattern["cpu_cores"]))
-        self.load_percent = pattern["load_percent"]
         self.processes = []
         self.current = None
 
     def for_step(self, step):
-        event = next(
-            (key for key, begin, end in self.windows if begin <= step < end), None
+        event, load = next(
+            (
+                (key, load)
+                for key, begin, end, load in self.windows
+                if begin <= step < end
+            ),
+            (None, None),
         )
         if event != self.current:
             self.close()
@@ -40,7 +45,7 @@ class PatternLoad:
                                 sys.executable,
                                 "-m",
                                 "worker.test_pattern",
-                                str(self.load_percent),
+                                str(load),
                             ]
                         )
                     )

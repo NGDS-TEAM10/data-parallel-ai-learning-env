@@ -17,7 +17,8 @@ def main():
         "start_max_percent": 60,
         "min_duration_percent": 10,
         "max_duration_percent": 20,
-        "load_percent": 75,
+        "min_load_percent": 35,
+        "max_load_percent": 80,
         "seed": 12,
     }
     nodes = ["worker-a", "worker-b"]
@@ -41,7 +42,11 @@ def main():
         (84, 99),
     ]
     target = expected[0]["node"]
-    pattern = {"events": [expected[0]], "load_percent": 75, "cpu_cores": 1}
+    strengths = [event["load_percent"] for event in expected]
+    assert (
+        all(35 <= strength <= 80 for strength in strengths) and len(set(strengths)) > 1
+    )
+    pattern = {"events": [expected[0]], "cpu_cores": 1}
     load = PatternLoad(pattern, target, 100)
     process = Mock()
     process.poll.return_value = None
@@ -51,6 +56,7 @@ def main():
         assert load.for_step(expected[0]["end_percent"] - 1) == expected[0]["id"]
         assert load.for_step(expected[0]["end_percent"]) is None
         start.assert_called_once()
+        assert start.call_args.args[0][-1] == str(expected[0]["load_percent"])
         process.terminate.assert_called_once()
 
     cluster = Mock()

@@ -284,9 +284,13 @@ def worker_launch(run, run_settings):
     if pattern := run.get("test_pattern"):
         settings["NGDS_TEST_PATTERN"] = json.dumps(
             {
-                "load_percent": pattern["load_percent"],
                 "events": [
-                    event
+                    {
+                        **event,
+                        "load_percent": event.get(
+                            "load_percent", pattern.get("load_percent")
+                        ),
+                    }
                     for event in pattern["events"]
                     if event["node"] in run["nodes"]
                 ],
