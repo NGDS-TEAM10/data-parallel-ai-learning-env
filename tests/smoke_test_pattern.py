@@ -4,7 +4,11 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from operations.server import Runs
-from operations.test_patterns import create_pattern, observed_events
+from operations.test_patterns import (
+    create_pattern,
+    observed_events,
+    read_imported_pattern,
+)
 from worker.test_pattern import PatternLoad
 
 
@@ -65,6 +69,42 @@ def main():
         runs = Runs(cluster, directory)
         saved = runs.add_pattern(spec)
         assert runs.patterns() == [saved] and saved["events"] == expected
+
+        assert runs.import_pattern(saved) == saved
+        assert len(runs.patterns()) == 1
+        legacy = {
+            **{key: value for key, value in saved.items() if key != "generation"},
+            "load_percent": 80,
+            "events": [
+                {key: value for key, value in event.items() if key != "load_percent"}
+                for event in saved["events"]
+            ],
+        }
+        assert read_imported_pattern(legacy) == legacy
+        existing = runs.import_pattern(legacy)
+        assert existing["id"] != saved["id"] and existing["events"] == legacy["events"]
+        assert runs.import_pattern(legacy) == existing
+        assert (
+            runs.patterns()
+            and json.loads(runs.pattern_path(saved["id"]).read_text()) == saved
+        )
+        invalid = {
+            **legacy,
+            "events": [
+                legacy["events"][0],
+                {
+                    **legacy["events"][1],
+                    "start_percent": legacy["events"][0]["start_percent"],
+                },
+            ],
+        }
+        try:
+            runs.import_pattern(invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Overlapping events must be rejected")
+        runs.pattern_path(existing["id"]).unlink()
         request = {
             "nodes": [target],
             "device": "cpu",

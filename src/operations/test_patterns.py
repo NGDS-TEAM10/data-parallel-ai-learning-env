@@ -6,32 +6,39 @@ from uuid import uuid4
 
 
 PATTERN_ID = re.compile(r"pattern-[a-f0-9]{16}")
+NODE_NAME = re.compile(r"[a-z0-9](?:[-.a-z0-9]{0,251}[a-z0-9])?")
 
 
-def create_pattern(data, nodes):
-    def integer(key, lower, upper):
-        value = data.get(key)
-        if type(value) is not int or not lower <= value <= upper:
-            raise ValueError(f"{key} must be between {lower} and {upper}")
-        return value
+def integer(data, key, lower, upper):
+    value = data.get(key)
+    if type(value) is not int or not lower <= value <= upper:
+        raise ValueError(f"{key} must be between {lower} and {upper}")
+    return value
 
+
+def pattern_name(data):
     name = data.get("name")
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
         raise ValueError("Pattern name must contain 1 to 100 characters")
+    return name.strip()
+
+
+def create_pattern(data, nodes):
+    name = pattern_name(data)
     if not nodes:
         raise ValueError("No computing nodes are available")
-    minimum = integer("min_events", 1, 16)
-    maximum = integer("max_events", minimum, 16)
-    min_duration = integer("min_duration_percent", 1, 100)
-    max_duration = integer("max_duration_percent", min_duration, 100)
-    first = integer("start_min_percent", 0, 100 - min_duration)
-    last = integer("start_max_percent", first, 99)
-    min_load = integer("min_load_percent", 1, 100)
-    max_load = integer("max_load_percent", min_load, 100)
+    minimum = integer(data, "min_events", 1, 16)
+    maximum = integer(data, "max_events", minimum, 16)
+    min_duration = integer(data, "min_duration_percent", 1, 100)
+    max_duration = integer(data, "max_duration_percent", min_duration, 100)
+    first = integer(data, "start_min_percent", 0, 100 - min_duration)
+    last = integer(data, "start_max_percent", first, 99)
+    min_load = integer(data, "min_load_percent", 1, 100)
+    max_load = integer(data, "max_load_percent", min_load, 100)
     seed = (
         random.SystemRandom().getrandbits(32)
         if "seed" not in data
-        else integer("seed", 0, 2**32 - 1)
+        else integer(data, "seed", 0, 2**32 - 1)
     )
 
     gap = min_duration + 1
@@ -64,7 +71,7 @@ def create_pattern(data, nodes):
         event["load_percent"] = generator.randint(min_load, max_load)
     return {
         "id": f"pattern-{uuid4().hex[:16]}",
-        "name": name.strip(),
+        "name": name,
         "created": time.time(),
         "seed": seed,
         "nodes": nodes,
@@ -80,6 +87,94 @@ def create_pattern(data, nodes):
             "max_load_percent": max_load,
         },
     }
+
+
+def read_imported_pattern(data):
+    pattern_id = data.get("id")
+    if not isinstance(pattern_id, str) or not PATTERN_ID.fullmatch(pattern_id):
+        raise ValueError("Invalid test pattern ID")
+    created = data.get("created")
+    if type(created) not in (int, float) or not 0 <= created <= 2**53 - 1:
+        raise ValueError("Invalid test pattern creation time")
+    nodes = data.get("nodes")
+    if (
+        not isinstance(nodes, list)
+        or not nodes
+        or any(
+            not isinstance(node, str) or not NODE_NAME.fullmatch(node) for node in nodes
+        )
+        or len(nodes) != len(set(nodes))
+    ):
+        raise ValueError("Test pattern must list distinct node names")
+    events = data.get("events")
+    if not isinstance(events, list) or not 1 <= len(events) <= 16:
+        raise ValueError("Test pattern must have 1 to 16 events")
+
+    pattern = {
+        "id": pattern_id,
+        "name": pattern_name(data),
+        "created": created,
+        "seed": integer(data, "seed", 0, 2**32 - 1),
+        "nodes": nodes,
+        "events": [],
+    }
+    if "load_percent" in data:
+        pattern["load_percent"] = integer(data, "load_percent", 1, 100)
+    identifiers = set()
+    end = 0
+    for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("Invalid test pattern event")
+        event_id = integer(event, "id", 1, 2**31 - 1)
+        node = event.get("node")
+        if event_id in identifiers or node not in nodes:
+            raise ValueError(
+                "Each event must have a unique ID and a node from the pattern"
+            )
+        identifiers.add(event_id)
+        start = integer(event, "start_percent", 0, 99)
+        if start < end:
+            raise ValueError("Test pattern events must be ordered with no overlap")
+        end = integer(event, "end_percent", start + 1, 100)
+        item = {
+            "id": event_id,
+            "node": node,
+            "start_percent": start,
+            "end_percent": end,
+        }
+        if "load_percent" in event or "load_percent" not in pattern:
+            item["load_percent"] = integer(event, "load_percent", 1, 100)
+        pattern["events"].append(item)
+    if "generation" in data:
+        generation = data["generation"]
+        if not isinstance(generation, dict):
+            raise ValueError("Invalid test pattern generation settings")
+        limits = {}
+        for minimum, maximum, lower, upper in (
+            ("min_events", "max_events", 1, 16),
+            ("start_min_percent", "start_max_percent", 0, 99),
+            ("min_duration_percent", "max_duration_percent", 1, 100),
+            ("min_load_percent", "max_load_percent", 1, 100),
+        ):
+            limits[minimum] = integer(generation, minimum, lower, upper)
+            limits[maximum] = integer(generation, maximum, limits[minimum], upper)
+        if not limits["min_events"] <= len(events) <= limits["max_events"] or any(
+            not (
+                limits["start_min_percent"]
+                <= event["start_percent"]
+                <= limits["start_max_percent"]
+                and limits["min_duration_percent"]
+                <= event["end_percent"] - event["start_percent"]
+                <= limits["max_duration_percent"]
+                and limits["min_load_percent"]
+                <= event.get("load_percent", pattern.get("load_percent"))
+                <= limits["max_load_percent"]
+            )
+            for event in pattern["events"]
+        ):
+            raise ValueError("Events are outside the declared generation ranges")
+        pattern["generation"] = limits
+    return pattern
 
 
 def observed_events(directory):

@@ -124,17 +124,25 @@ def analyze(results, baseline):
             if observed != expected[node]:
                 raise ValueError(f"Unexpected journal steps: {method} / {node}")
 
-        before = control[method]
+        before = control.get(method)
         summaries.append(
             {
                 "method": method,
                 "run_id": item["run_id"],
-                "baseline_learning_seconds": round(before["learning_seconds"], 3),
-                "pattern_learning_seconds": round(item["learning_seconds"], 3),
-                "slowdown_percent": round(
-                    100 * (item["learning_seconds"] / before["learning_seconds"] - 1), 2
+                "baseline_learning_seconds": (
+                    round(before["learning_seconds"], 3) if before else None
                 ),
-                "baseline_reallocations": before["redistributions"],
+                "pattern_learning_seconds": round(item["learning_seconds"], 3),
+                "slowdown_percent": (
+                    round(
+                        100
+                        * (item["learning_seconds"] / before["learning_seconds"] - 1),
+                        2,
+                    )
+                    if before
+                    else None
+                ),
+                "baseline_reallocations": before["redistributions"] if before else None,
                 "pattern_reallocations": item["redistributions"],
                 "accuracy": item["accuracy"],
             }

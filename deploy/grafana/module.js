@@ -1315,6 +1315,7 @@ System.register(
       const [error, setError] = React.useState("");
       const [busy, setBusy] = React.useState(false);
       const [expanded, setExpanded] = React.useState(null);
+      const importInput = React.useRef(null);
 
       async function refresh() {
         const view = await request("/test-patterns");
@@ -1350,6 +1351,24 @@ System.register(
           if (key !== "name" && value !== "") payload[key] = Number(value);
         }
         if (await manage("/test-patterns", payload)) form.reset();
+      }
+
+      async function importFile(event) {
+        const [file] = event.currentTarget.files;
+        event.currentTarget.value = "";
+        if (!file) return;
+        if (file.size > 128 * 1024) {
+          setError("128 KiB 이하의 테스트 패턴 JSON을 선택하세요.");
+          return;
+        }
+        let pattern;
+        try {
+          pattern = JSON.parse(await file.text());
+        } catch {
+          setError("파일을 읽을 수 없어요. 테스트 패턴 JSON을 확인하세요.");
+          return;
+        }
+        await manage("/test-patterns/import", pattern);
       }
 
       const numericField = ([name, label, value, min, max], description) =>
@@ -1399,12 +1418,33 @@ System.register(
           },
           h("h1", { style: { margin: 0 } }, "테스트 패턴"),
           h(
-            LinkButton,
-            {
-              variant: "secondary",
-              href: `${config.appSubUrl}/a/ngds-training-app`,
-            },
-            "학습 실행",
+            "div",
+            { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+            h("input", {
+              type: "file",
+              accept: ".json,application/json",
+              ref: importInput,
+              hidden: true,
+              onChange: importFile,
+            }),
+            h(
+              Button,
+              {
+                type: "button",
+                variant: "secondary",
+                disabled: busy,
+                onClick: () => importInput.current.click(),
+              },
+              "패턴 가져오기",
+            ),
+            h(
+              LinkButton,
+              {
+                variant: "secondary",
+                href: `${config.appSubUrl}/a/ngds-training-app`,
+              },
+              "학습 실행",
+            ),
           ),
         ),
         error &&
@@ -1498,19 +1538,40 @@ System.register(
               h(PatternTimeline, { pattern }),
             ),
             h(
-              Button,
-              {
-                type: "button",
-                size: "sm",
-                variant: "destructive",
-                disabled: busy,
-                onClick: () => {
-                  if (window.confirm(`“${pattern.name}” 패턴을 삭제할까요?`)) {
-                    manage(`/test-patterns/${pattern.id}/delete`, {});
-                  }
+              "div",
+              { style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+              h(
+                Button,
+                {
+                  type: "button",
+                  size: "sm",
+                  variant: "secondary",
+                  onClick: () =>
+                    saveFile(
+                      `${pattern.id}.json`,
+                      JSON.stringify(pattern, null, 2),
+                      "application/json",
+                    ),
                 },
-              },
-              "패턴 삭제",
+                "패턴 내보내기",
+              ),
+              h(
+                Button,
+                {
+                  type: "button",
+                  size: "sm",
+                  variant: "destructive",
+                  disabled: busy,
+                  onClick: () => {
+                    if (
+                      window.confirm(`“${pattern.name}” 패턴을 삭제할까요?`)
+                    ) {
+                      manage(`/test-patterns/${pattern.id}/delete`, {});
+                    }
+                  },
+                },
+                "패턴 삭제",
+              ),
             ),
           ),
         ),

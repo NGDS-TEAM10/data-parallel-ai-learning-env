@@ -25,7 +25,12 @@ from operations.implementation_files import (
 )
 from operations.kubernetes import Kubernetes, worker_resources
 from operations.progress import describe_progress, record_progress, training_progress
-from operations.test_patterns import PATTERN_ID, create_pattern, observed_events
+from operations.test_patterns import (
+    PATTERN_ID,
+    create_pattern,
+    observed_events,
+    read_imported_pattern,
+)
 
 ACTIVE = {"starting", "waiting", "running", "stopping"}
 RUN_ID = re.compile(r"^run-[a-f0-9]{16}$")
@@ -82,7 +87,18 @@ class Runs:
 
     def add_pattern(self, data):
         nodes = sorted(node["name"] for node in self.cluster.nodes())
-        pattern = create_pattern(data, nodes)
+        return self.save_pattern(create_pattern(data, nodes))
+
+    def import_pattern(self, data):
+        pattern = read_imported_pattern(data)
+        if self.pattern_path(pattern["id"]).exists():
+            for saved in self.patterns():
+                if saved == {**pattern, "id": saved["id"]}:
+                    return saved
+            pattern["id"] = f"pattern-{uuid4().hex[:16]}"
+        return self.save_pattern(pattern)
+
+    def save_pattern(self, pattern):
         path = self.pattern_path(pattern["id"])
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(pattern, ensure_ascii=False, indent=2) + "\n")
@@ -427,6 +443,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = runs.start(self.read_payload(32768))
                 elif self.path == "/test-patterns":
                     result = runs.add_pattern(self.read_payload(4096))
+                elif self.path == "/test-patterns/import":
+                    result = runs.import_pattern(self.read_payload(128 * 1024))
                 elif (
                     len(parts) == 3
                     and parts[0] == "test-patterns"
