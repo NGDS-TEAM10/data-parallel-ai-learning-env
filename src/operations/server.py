@@ -25,6 +25,7 @@ from operations.implementation_files import (
 )
 from operations.kubernetes import Kubernetes, worker_resources
 from operations.progress import describe_progress, record_progress, training_progress
+from operations.test_patterns import PATTERN_ID, create_pattern, observed_events
 
 ACTIVE = {"starting", "waiting", "running", "stopping"}
 RUN_ID = re.compile(r"^run-[a-f0-9]{16}$")
@@ -43,6 +44,8 @@ class Runs:
         self.cluster = cluster
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
+        self.pattern_root = self.root / "test-patterns"
+        self.pattern_root.mkdir(exist_ok=True)
         self.prometheus_url = prometheus_url
         self.lock = threading.RLock()
         self.runs = {}
@@ -65,11 +68,33 @@ class Runs:
         temporary.write_text(json.dumps(run, allow_nan=False, indent=2))
         temporary.replace(path)
 
+    def patterns(self):
+        items = [
+            json.loads(path.read_text())
+            for path in self.pattern_root.glob("pattern-*.json")
+        ]
+        return sorted(items, key=lambda item: item["created"], reverse=True)
+
+    def pattern_path(self, pattern_id):
+        if not isinstance(pattern_id, str) or not PATTERN_ID.fullmatch(pattern_id):
+            raise ValueError("Invalid test pattern ID")
+        return self.pattern_root / f"{pattern_id}.json"
+
+    def add_pattern(self, data):
+        nodes = sorted(node["name"] for node in self.cluster.nodes())
+        pattern = create_pattern(data, nodes)
+        path = self.pattern_path(pattern["id"])
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(pattern, ensure_ascii=False, indent=2) + "\n")
+        temporary.replace(path)
+        return pattern
+
     def view(self):
         return {
             "nodes": self.cluster_nodes,
             "implementations": self.implementation_choices,
             "gpu_enabled": bool(os.getenv("GPU_WORKER_IMAGE")),
+            "test_patterns": self.patterns(),
             "cluster_error": self.cluster_error,
             "runs": sorted(
                 self.runs.values(), key=lambda run: run["created"], reverse=True
@@ -88,7 +113,11 @@ class Runs:
             "task",
             "calculator",
         }
-        optional = WORKER_SETTINGS | {"node_resources", "checkpoint_enabled"}
+        optional = WORKER_SETTINGS | {
+            "node_resources",
+            "checkpoint_enabled",
+            "test_pattern_id",
+        }
         if not required <= request.keys() or request.keys() - required - optional:
             raise ValueError("Unexpected run settings")
         validate_worker_settings(request)
@@ -142,6 +171,11 @@ class Runs:
             for run in self.runs.values()
         ):
             raise ValueError("Wait for the active run and its resources to finish")
+        pattern = before.get("test_pattern") if before is not None else None
+        if before is None and "test_pattern_id" in request:
+            pattern = json.loads(
+                self.pattern_path(request["test_pattern_id"]).read_text()
+            )
         run_id = before["id"] if before else f"run-{uuid4().hex[:16]}"
         attempts = list(before["attempts"]) if before else []
         attempt = f"{run_id}-a{len(attempts) + 1}"
@@ -172,6 +206,8 @@ class Runs:
             "status": "starting",
             "settings": settings,
         }
+        if pattern is not None:
+            run["test_pattern"] = pattern
         if before and "learning_started" in before:
             run["learning_started"] = before["learning_started"]
         if before and checkpoint_enabled:
@@ -205,6 +241,16 @@ class Runs:
             if self.cluster.cleanup(run):
                 if state == "stopping":
                     self.finish(run, "stopped")
+                if run.get("test_pattern"):
+                    directory = self.root / run["id"] / "metrics" / attempt
+                    try:
+                        run["attempts"][-1]["test_pattern_observed"] = observed_events(
+                            directory
+                        )
+                    except OSError:
+                        logging.exception(
+                            "Could not read test pattern events for %s", attempt
+                        )
                 run["cleanup_pending"] = False
                 self.save(run)
             return
@@ -331,6 +377,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(200, {"status": "ok"})
             elif path == "/runs":
                 self.respond(200, runs.view())
+            elif path == "/test-patterns":
+                self.respond(200, {"patterns": runs.patterns()})
             else:
                 self.respond(404, {"error": "Unknown route"})
 
@@ -377,6 +425,15 @@ class Handler(BaseHTTPRequestHandler):
                 parts = self.path.strip("/").split("/")
                 if self.path == "/runs":
                     result = runs.start(self.read_payload(32768))
+                elif self.path == "/test-patterns":
+                    result = runs.add_pattern(self.read_payload(4096))
+                elif (
+                    len(parts) == 3
+                    and parts[0] == "test-patterns"
+                    and parts[2] == "delete"
+                ):
+                    runs.pattern_path(parts[1]).unlink()
+                    result = {"deleted": parts[1]}
                 elif len(parts) == 2 and parts[0] == "implementations":
                     result = self.manage_files(parts[1], runs)
                 elif (
@@ -412,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self.respond(202, result)
         except FileNotFoundError:
-            self.respond(404, {"error": "File was not found"})
+            self.respond(404, {"error": "File or test pattern was not found"})
         except ValueError as error:
             self.respond(400, {"error": str(error)})
         except (OSError, RuntimeError):

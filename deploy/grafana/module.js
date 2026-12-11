@@ -1057,11 +1057,7 @@ System.register(
                       ),
                       entries.length
                         ? rows(entries, key)
-                        : h(
-                            "p",
-                            { style: hint },
-                            "등록된 구현 파일이 없어요.",
-                          ),
+                        : h("p", { style: hint }, "등록된 구현 파일이 없어요."),
                     ),
                   ),
                 ),
@@ -1176,6 +1172,297 @@ System.register(
       return `CPU ${cpu}코어 · 메모리 ${memory}MiB · PyTorch ${threads}스레드`;
     }
 
+    function PatternTimeline({ pattern, nodes, observed }) {
+      const h = React.createElement;
+      const theme = useTheme2();
+      const targets = [...new Set(pattern.events.map((event) => event.node))];
+      const included = (event) => !nodes || nodes.includes(event.node);
+      const labels = {
+        display: "grid",
+        gridTemplateColumns: "minmax(90px, 160px) minmax(0, 1fr)",
+        gap: 12,
+      };
+
+      return h(
+        "div",
+        { style: { display: "grid", gap: 8 } },
+        h(
+          "div",
+          { style: labels, "aria-hidden": true },
+          h("span", null, "노드"),
+          h(
+            "div",
+            {
+              style: {
+                ...hint,
+                display: "flex",
+                justifyContent: "space-between",
+              },
+            },
+            ...[0, 25, 50, 75, 100].map((value) =>
+              h("span", { key: value }, `${value}%`),
+            ),
+          ),
+        ),
+        ...targets.map((node) =>
+          h(
+            "div",
+            { key: node, style: labels, "aria-hidden": true },
+            h("span", { style: { overflowWrap: "anywhere" } }, node),
+            h(
+              "div",
+              {
+                style: {
+                  position: "relative",
+                  minHeight: 18,
+                  border: line,
+                  borderRadius: 4,
+                  background:
+                    "repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(128,128,128,0.25) calc(25% - 1px), rgba(128,128,128,0.25) 25%)",
+                },
+              },
+              ...pattern.events
+                .filter((event) => event.node === node)
+                .map((event) =>
+                  h("span", {
+                    key: event.id,
+                    style: {
+                      position: "absolute",
+                      left: `${event.start_percent}%`,
+                      width: `${event.end_percent - event.start_percent}%`,
+                      top: 2,
+                      bottom: 2,
+                      borderRadius: 3,
+                      background: included(event)
+                        ? theme.colors.primary.main
+                        : theme.colors.text.disabled,
+                      opacity: included(event) ? 1 : 0.6,
+                    },
+                  }),
+                ),
+            ),
+          ),
+        ),
+        h(
+          "ul",
+          { style: { margin: "4px 0 0", paddingLeft: 20 } },
+          ...pattern.events.map((event) => {
+            const applied = observed?.find(({ id }) => id === event.id);
+            let status = included(event) ? "" : " · 미선택 노드";
+            if (applied) {
+              status = ` · 적용 스텝 ${number.format(applied.start_step + 1)}–${number.format(applied.end_step)} (${number.format(applied.steps)}개 관측)`;
+            } else if (observed && included(event)) {
+              status = " · 적용 기록 없음";
+            }
+            return h(
+              "li",
+              { key: event.id },
+              `${event.node} · ${event.start_percent}–${event.end_percent}%${status}`,
+            );
+          }),
+        ),
+      );
+    }
+
+    const patternFields = [
+      ["min_events", "최소 발생 횟수", 1, 1, 16],
+      ["max_events", "최대 발생 횟수", 3, 1, 16],
+      ["start_min_percent", "가장 이른 시작 (%)", 20, 0, 99],
+      ["start_max_percent", "가장 늦은 시작 (%)", 75, 0, 99],
+      ["min_duration_percent", "최소 지속 길이 (%)", 6, 1, 100],
+      ["max_duration_percent", "최대 지속 길이 (%)", 12, 1, 100],
+      ["load_percent", "CPU 부하 강도 (%)", 80, 1, 100],
+      ["seed", "랜덤 seed (선택)", undefined, 0, 4294967295],
+    ];
+
+    function TestPatterns() {
+      const h = React.createElement;
+      const [patterns, setPatterns] = React.useState(null);
+      const [error, setError] = React.useState("");
+      const [busy, setBusy] = React.useState(false);
+      const [expanded, setExpanded] = React.useState(null);
+
+      async function refresh() {
+        const view = await request("/test-patterns");
+        setPatterns(view.patterns);
+      }
+
+      React.useEffect(() => {
+        refresh().catch((failure) => setError(failure.message));
+      }, []);
+
+      async function manage(path, payload) {
+        setError("");
+        setBusy(true);
+        try {
+          const result = await request(path, payload);
+          await refresh();
+          if (result.id) setExpanded(result.id);
+          return true;
+        } catch (failure) {
+          setError(failure.message);
+          return false;
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function submit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        const payload = { name: fields.get("name").trim() };
+        for (const [key] of patternFields) {
+          const value = fields.get(key);
+          if (value !== "") payload[key] = Number(value);
+        }
+        if (await manage("/test-patterns", payload)) form.reset();
+      }
+
+      return h(
+        "main",
+        {
+          style: {
+            width: "100%",
+            boxSizing: "border-box",
+            maxWidth: 1120,
+            padding: "clamp(16px, 3vw, 32px)",
+            margin: "0 auto",
+          },
+        },
+        h(
+          "header",
+          {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              marginBottom: 20,
+            },
+          },
+          h("h1", { style: { margin: 0 } }, "테스트 패턴"),
+          h(
+            LinkButton,
+            {
+              variant: "secondary",
+              href: `${config.appSubUrl}/a/ngds-training-app`,
+            },
+            "학습 실행",
+          ),
+        ),
+        error &&
+          h(Alert, { severity: "error", title: "테스트 패턴 오류" }, error),
+        h(
+          "form",
+          {
+            onSubmit: submit,
+            style: { ...panel, display: "grid", gap: 16, marginBottom: 28 },
+          },
+          h(
+            Field,
+            {
+              label: "패턴 이름",
+              htmlFor: "ngds-pattern-name",
+              noMargin: true,
+            },
+            h(Input, {
+              id: "ngds-pattern-name",
+              name: "name",
+              required: true,
+              maxLength: 100,
+              disabled: busy,
+            }),
+          ),
+          h(
+            "div",
+            { style: columns(190) },
+            ...patternFields.map(([name, label, value, min, max]) =>
+              h(
+                Field,
+                {
+                  key: name,
+                  label,
+                  htmlFor: `pattern-${name}`,
+                  noMargin: true,
+                },
+                h(Input, {
+                  id: `pattern-${name}`,
+                  name,
+                  type: "number",
+                  min,
+                  max,
+                  defaultValue: value,
+                  required: value !== undefined,
+                  disabled: busy,
+                }),
+              ),
+            ),
+          ),
+          h(
+            "p",
+            { style: { ...hint, margin: 0 } },
+            "대상은 컴퓨팅 노드 전체에서, 이벤트별 지속 길이는 지정한 범위에서 뽑아요.",
+          ),
+          h(
+            "div",
+            null,
+            h(Button, { type: "submit", disabled: busy }, "패턴 생성"),
+          ),
+        ),
+        h("h2", { style: { fontSize: "1.125rem" } }, "저장된 패턴"),
+        patterns === null &&
+          !error &&
+          h("p", { role: "status" }, "불러오는 중"),
+        patterns?.length === 0 &&
+          h("p", { style: hint }, "저장된 패턴이 없어요."),
+        ...(patterns ?? []).map((pattern) =>
+          h(
+            "details",
+            {
+              key: pattern.id,
+              open: expanded === pattern.id,
+              onToggle: (event) => {
+                if (event.currentTarget.open) setExpanded(pattern.id);
+                else
+                  setExpanded((current) =>
+                    current === pattern.id ? null : current,
+                  );
+              },
+              style: { ...panel, marginBottom: 12 },
+            },
+            h(
+              "summary",
+              { style: { cursor: "pointer", overflowWrap: "anywhere" } },
+              h("strong", null, pattern.name),
+              ` · ${pattern.events.length}회 · CPU 부하 ${pattern.load_percent}% · seed ${pattern.seed}`,
+            ),
+            h(
+              "div",
+              { style: { margin: "12px 0" } },
+              h(PatternTimeline, { pattern }),
+            ),
+            h(
+              Button,
+              {
+                type: "button",
+                size: "sm",
+                variant: "destructive",
+                disabled: busy,
+                onClick: () => {
+                  if (window.confirm(`“${pattern.name}” 패턴을 삭제할까요?`)) {
+                    manage(`/test-patterns/${pattern.id}/delete`, {});
+                  }
+                },
+              },
+              "패턴 삭제",
+            ),
+          ),
+        ),
+      );
+    }
+
     function Training() {
       const h = React.createElement;
       const theme = useTheme2();
@@ -1185,6 +1472,7 @@ System.register(
       const [pending, setPending] = React.useState(false);
       const [device, setDevice] = React.useState("cpu");
       const [checkpointEnabled, setCheckpointEnabled] = React.useState(true);
+      const [patternId, setPatternId] = React.useState(null);
       const [nodes, setNodes] = React.useState([]);
       const canManage = config.bootData.user.orgRole === "Admin";
 
@@ -1236,6 +1524,7 @@ System.register(
           epochs: Number(form.get("epochs")),
           global_batch_size: Number(form.get("batch")),
           checkpoint_enabled: checkpointEnabled,
+          ...(selectedPattern ? { test_pattern_id: selectedPattern.id } : {}),
           ...(Object.keys(nodeResources).length
             ? { node_resources: nodeResources }
             : {}),
@@ -1256,6 +1545,9 @@ System.register(
         );
       }
 
+      const selectedPattern = data.test_patterns?.find(
+        ({ id }) => id === patternId,
+      );
       const nodeMap = new Map(data.nodes.map((node) => [node.name, node]));
       const group = nodes.length ? nodeMap.get(nodes[0])?.gpu_group : null;
       const cleanupPending = data.runs.some((run) => run.cleanup_pending);
@@ -1465,6 +1757,38 @@ System.register(
                 ),
           ),
           h(
+            "section",
+            { style: surface },
+            h(
+              Field,
+              {
+                label: "테스트 패턴",
+                htmlFor: "ngds-run-pattern",
+                noMargin: true,
+              },
+              h(Select, {
+                inputId: "ngds-run-pattern",
+                options: [
+                  { value: "", label: "적용 안 함" },
+                  ...(data.test_patterns ?? []).map((pattern) => ({
+                    value: pattern.id,
+                    label: pattern.name,
+                    description: `${pattern.events.length}회 · CPU 부하 ${pattern.load_percent}% · seed ${pattern.seed}`,
+                  })),
+                ],
+                value: selectedPattern?.id ?? "",
+                disabled: blocked,
+                onChange: ({ value }) => setPatternId(value),
+              }),
+            ),
+            selectedPattern &&
+              h(
+                "div",
+                { style: { marginTop: 12 } },
+                h(PatternTimeline, { pattern: selectedPattern, nodes }),
+              ),
+          ),
+          h(
             "div",
             {
               style: {
@@ -1479,7 +1803,8 @@ System.register(
               {
                 type: "submit",
                 icon: "play",
-                disabled: blocked || !nodes.length,
+                disabled:
+                  blocked || !nodes.length || (patternId && !selectedPattern),
               },
               "학습 시작",
             ),
@@ -1488,9 +1813,11 @@ System.register(
               { role: "status", style: hint },
               cleanupPending
                 ? "이전 실행 리소스 정리 중"
-                : nodes.length
-                  ? `노드 ${nodes.length}대 선택`
-                  : "컴퓨팅 노드를 선택하세요.",
+                : patternId && !selectedPattern
+                  ? "선택한 테스트 패턴이 삭제됐어요. 패턴을 다시 선택하세요."
+                  : nodes.length
+                    ? `노드 ${nodes.length}대 선택`
+                    : "컴퓨팅 노드를 선택하세요.",
             ),
           ),
         );
@@ -1533,6 +1860,15 @@ System.register(
                 href: `${config.appSubUrl}/a/ngds-training-app/implementations`,
               },
               "Task·Calculator 파일",
+            ),
+          canManage &&
+            h(
+              LinkButton,
+              {
+                variant: "secondary",
+                href: `${config.appSubUrl}/a/ngds-training-app/test-patterns`,
+              },
+              "테스트 패턴",
             ),
           h(
             LinkButton,
@@ -1605,6 +1941,25 @@ System.register(
                 )
               : h("p", null, `Worker당 ${workerResourceSummary(run.settings)}`),
             h(RunSettings, { run }),
+            run.test_pattern &&
+              h(
+                "details",
+                { style: { ...panel, marginTop: 8 } },
+                h(
+                  "summary",
+                  { style: { cursor: "pointer" } },
+                  `테스트 패턴 · ${run.test_pattern.name}`,
+                ),
+                h(
+                  "div",
+                  { style: { marginTop: 12 } },
+                  h(PatternTimeline, {
+                    pattern: run.test_pattern,
+                    nodes: run.nodes,
+                    observed: run.attempts?.at(-1)?.test_pattern_observed,
+                  }),
+                ),
+              ),
             h(RunProgress, { run }),
             h(BenchmarkResults, { run }),
             h(
@@ -1708,12 +2063,18 @@ System.register(
         },
       ],
       execute() {
-        const Root = () =>
-          React.createElement(
-            window.location.pathname.endsWith("/implementations")
-              ? Implementations
-              : Training,
-          );
+        const Root = () => {
+          const page = window.location.pathname
+            .split("/")
+            .filter(Boolean)
+            .at(-1);
+          const component =
+            {
+              implementations: Implementations,
+              "test-patterns": TestPatterns,
+            }[page] ?? Training;
+          return React.createElement(component);
+        };
         exports("plugin", new AppPlugin().setRootPage(Root));
       },
     };

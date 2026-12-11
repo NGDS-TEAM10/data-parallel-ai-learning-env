@@ -333,6 +333,12 @@ kubectl -n ngds port-forward --address 127.0.0.1 svc/grafana 3000:3000
 3. 시작 후 실행 기록에서 Coordinator 준비, Worker 배치, rank 등록, 학습과 결과 집계 상태를 확인한다. Worker를 배치하지 못하거나 컨테이너 시작이 지연되면 Kubernetes가 보고한 이유가 표시된다. 각 단계를 누르면 해당 시도의 첫 관측과 마지막 변경 시각, Worker 상태, 오류를 볼 수 있다. 단계 기록은 `run.json`에 보관되어 학습 완료 후에도 조회할 수 있다. 학습 중에는 완료 스텝과 최근 실제 처리 속도로 추정한 남은 학습 시간을 확인할 수 있다. **학습 지표** 대시보드에서 Run ID를 선택해 배치 크기, 스텝당 계산·동기화 시간, 처리량, Worker별 배분 대기 시간, 노드·Worker 자원 지표를 확인한다. GPU 노드는 장치 사용률과 메모리 사용량·총량을 제공한다. 실행 기록에서 각 실행을 JSON으로 내보낼 수 있고, 관리자는 종료된 실행 기록을 삭제할 수 있다.
 4. 실행별 `run.json`, rank 저널, 최종 모델은 `runs` PVC에 저장된다. 중간 체크포인트도 켜 두면 같은 볼륨에 저장된다. 중지·실패 후 **재시도**하면 마지막으로 저장된 체크포인트에서 이어서 실행하고, 체크포인트를 껐으면 처음부터 학습한다. 학습이 끝나면 **벤치마크 결과**에서 Learning Prep Time, Total Learning Time, Total Computing Load, Node Load Imbalance, Node Computing Time Imbalance를 확인한다. Total Computing Load 카드는 CPU 대용 지표로 학습 반복 중 Worker 프로세스의 CPU 시간 합계(코어·초)를 표시한다. 전체 실행 시간과 처리 샘플 수는 상세 항목에 표시한다.
 
+### 테스트 패턴
+
+Grafana의 **테스트 패턴**에서 발생 횟수와 시작 범위, 지속 길이의 최솟값·최댓값, CPU 부하 강도를 지정해 패턴을 만든다. 각 이벤트의 지속 길이와 대상 노드는 생성 시 정해지고 타임라인에 저장된다. 최소와 최대를 같은 값으로 입력하면 지속 길이를 고정할 수 있다. seed는 선택 사항이다. 같은 노드 목록과 생성 조건에 같은 seed를 주면 같은 일정이 만들어진다.
+
+**학습 실행**에서 테스트 패턴을 고르면 적용 대상과 미선택 노드가 미리 표시된다. 선택된 노드의 Worker 컨테이너는 전체 학습 스텝 대비 지정된 구간 동안 CPU 부하 프로세스를 실행한다. 실행 기록에 패턴 사본과 실제 적용 스텝이 남아 패턴을 삭제한 뒤에도 확인할 수 있다.
+
 ## 구현체 계약
 
 `src/calculator/api.py`의 `AllocationCalculator`와 `src/worker/tasks/training_task.py`의 `TrainingTask`를 구현한다. 최초 설치 시 Operations는 이미지에 포함된 기본 구현을 공유 `implementations` PVC에 복사한다. Grafana의 **Task·Calculator 파일** 페이지에서 UTF-8 Python 파일을 선택해 업로드한다. 시스템이 파일명에서 Python 모듈명을 정하고, 탐색한 클래스를 학습 선택 목록에 표시한다. 구현 파일은 같은 페이지에서 다운로드·삭제할 수 있다. 기본 제공 파일은 제거 후 같은 페이지에서 복원할 수 있다.
@@ -347,6 +353,7 @@ Python 3.11 환경에 `torch==2.8.0`과 Black을 설치한 뒤 아래 명령을 
 
 ```sh
 PYTHONPATH=src python tests/smoke_cpu.py
+PYTHONPATH=src python tests/smoke_test_pattern.py
 python -m black --check src tests
 node --check deploy/grafana/module.js
 bash -n deploy/install.sh

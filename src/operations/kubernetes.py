@@ -281,6 +281,18 @@ def worker_launch(run, run_settings):
         "OMP_NUM_THREADS": threads,
         "MKL_NUM_THREADS": threads,
     }
+    if pattern := run.get("test_pattern"):
+        settings["NGDS_TEST_PATTERN"] = json.dumps(
+            {
+                "load_percent": pattern["load_percent"],
+                "events": [
+                    event
+                    for event in pattern["events"]
+                    if event["node"] in run["nodes"]
+                ],
+                "cpu_cores": run_settings.get("worker_cpu_cores") or int(threads),
+            }
+        )
     downward = {
         "POD_NAMESPACE": "metadata.namespace",
         "POD_NAME": "metadata.name",

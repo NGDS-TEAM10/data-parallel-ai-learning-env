@@ -1,0 +1,95 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+
+from operations.server import Runs
+from operations.test_patterns import create_pattern, observed_events
+from worker.test_pattern import PatternLoad
+
+
+def main():
+    spec = {
+        "name": "Test load",
+        "min_events": 2,
+        "max_events": 2,
+        "start_min_percent": 20,
+        "start_max_percent": 60,
+        "min_duration_percent": 10,
+        "max_duration_percent": 20,
+        "load_percent": 75,
+        "seed": 12,
+    }
+    nodes = ["worker-a", "worker-b"]
+    expected = create_pattern(spec, nodes)["events"]
+    assert expected == create_pattern(spec, nodes)["events"]
+    assert expected[0]["end_percent"] < expected[1]["start_percent"]
+    lengths = [event["end_percent"] - event["start_percent"] for event in expected]
+    assert all(10 <= length <= 20 for length in lengths) and len(set(lengths)) > 1
+    packed = create_pattern(
+        {
+            **spec,
+            "min_duration_percent": 15,
+            "max_duration_percent": 15,
+            "start_min_percent": 68,
+            "start_max_percent": 84,
+        },
+        nodes,
+    )
+    assert [(e["start_percent"], e["end_percent"]) for e in packed["events"]] == [
+        (68, 83),
+        (84, 99),
+    ]
+    target = expected[0]["node"]
+    pattern = {"events": [expected[0]], "load_percent": 75, "cpu_cores": 1}
+    load = PatternLoad(pattern, target, 100)
+    process = Mock()
+    process.poll.return_value = None
+    with patch("worker.test_pattern.subprocess.Popen", return_value=process) as start:
+        assert load.for_step(expected[0]["start_percent"] - 1) is None
+        assert load.for_step(expected[0]["start_percent"]) == expected[0]["id"]
+        assert load.for_step(expected[0]["end_percent"] - 1) == expected[0]["id"]
+        assert load.for_step(expected[0]["end_percent"]) is None
+        start.assert_called_once()
+        process.terminate.assert_called_once()
+
+    cluster = Mock()
+    cluster.nodes.return_value = [{"name": node} for node in nodes]
+    with TemporaryDirectory() as directory:
+        runs = Runs(cluster, directory)
+        saved = runs.add_pattern(spec)
+        assert runs.patterns() == [saved] and saved["events"] == expected
+        request = {
+            "nodes": [target],
+            "device": "cpu",
+            "epochs": 1,
+            "global_batch_size": 32,
+            "task": "worker.tasks.synthetic:SyntheticTask",
+            "calculator": "calculator.baselines.fixed_batch:FixedBatchCalculator",
+            "test_pattern_id": saved["id"],
+            "checkpoint_enabled": False,
+        }
+        with patch("operations.server.validate_implementation"):
+            run = runs.start(request)
+            assert run["test_pattern"] == saved
+            run["status"] = "stopped"
+            runs.pattern_path(saved["id"]).unlink()
+            assert not runs.patterns()
+            assert runs.start(run["settings"], before=run)["test_pattern"] == saved
+
+        journal = Path(directory) / "rank-0.jsonl"
+        journal.write_text(
+            "\n".join(
+                json.dumps({"global_step": step, "test_pattern_event": 1})
+                for step in (11, 12)
+            )
+            + "\n"
+        )
+        assert observed_events(Path(directory)) == [
+            {"id": 1, "start_step": 11, "end_step": 13, "steps": 2}
+        ]
+    print("Test pattern: deterministic schedule, process bounds, snapshot and retry")
+
+
+if __name__ == "__main__":
+    main()

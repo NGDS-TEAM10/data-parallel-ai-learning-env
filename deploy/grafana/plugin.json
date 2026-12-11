@@ -34,6 +34,13 @@
       "path": "/a/ngds-training-app/implementations",
       "role": "Admin",
       "addToNav": true
+    },
+    {
+      "type": "page",
+      "name": "테스트 패턴",
+      "path": "/a/ngds-training-app/test-patterns",
+      "role": "Admin",
+      "addToNav": true
     }
   ],
   "routes": [

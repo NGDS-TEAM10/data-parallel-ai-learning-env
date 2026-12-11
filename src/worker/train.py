@@ -7,6 +7,7 @@ import json
 import random
 from worker.observations import ObservationBuffer
 from worker.journal import ObservationJournal
+from worker.test_pattern import PatternLoad
 from calculator.metrics import evaluation_due, CONTROL_FIELDS, MAX_WINDOW
 from worker.profiling import measure
 from contextlib import nullcontext
@@ -78,11 +79,14 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
     )
     publisher = None
     metric_file = None
+    pattern_load = None
     try:
         cuda = device.type == "cuda"
         cuda_properties = torch.cuda.get_device_properties(device) if cuda else None
         if task is None:
-            task = load_implementation("worker.tasks.mnist_task:MNISTTask", TrainingTask)
+            task = load_implementation(
+                "worker.tasks.mnist_task:MNISTTask", TrainingTask
+            )
         if local_rank == 0:
             task.prepare_data(args.data_dir)
         if distributed:
@@ -280,6 +284,10 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
             + math.ceil((resume_total - resume_offset) / sampler.global_batch_size)
             + (args.epochs - resume_epoch - 1) * steps_per_epoch
         )
+        if pattern := os.getenv("NGDS_TEST_PATTERN"):
+            pattern_load = PatternLoad(
+                json.loads(pattern), identity["node_name"], total_steps
+            )
         training_started = perf_counter()
         for epoch, learning_epoch in enumerate(range(resume_epoch, args.epochs)):
             sampler.epoch = learning_epoch
@@ -294,6 +302,9 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
             epoch_started_wall = int(time() * 1000)
             iterator = iter(loader)
             for index in range(len(loader)):
+                pattern_event = (
+                    pattern_load.for_step(learning_step) if pattern_load else None
+                )
                 if cuda:
                     torch.cuda.reset_peak_memory_stats(device)
                 started = perf_counter()
@@ -475,6 +486,11 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                             **observation,
                             "global_step": learning_step,
                             "total_steps": total_steps,
+                            **(
+                                {"test_pattern_event": pattern_event}
+                                if pattern_event is not None
+                                else {}
+                            ),
                             "allocation_wait_seconds": (
                                 allocation_wait_seconds if due else 0.0
                             ),
@@ -493,6 +509,8 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                         len(dataset) if last_epoch_step else sampler.total_size,
                     )
                 step += 1
+        if pattern_load is not None:
+            pattern_load.close()
         publisher.publish(
             "run",
             {
@@ -546,6 +564,9 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
             except Exception:
                 pass
         raise
+    finally:
+        if pattern_load is not None:
+            pattern_load.close()
 
 
 def main():
