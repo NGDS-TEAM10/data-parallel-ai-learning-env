@@ -1,0 +1,177 @@
+{
+  "source": {
+    "run_id": "ngds-abd0a3a35c7f4ae89d05",
+    "calculator": "rex-proposal@9748dcac55a98b930ff703803aecaa5c806402cf70b6db2bc7e6c1916c5ddaa9",
+    "version": "v0.4.6",
+    "started_at": "2026-12-01T02:09:33.313696+09:00",
+    "ended_at": "2026-12-01T02:14:09.867220+09:00",
+    "operations_seconds": 276.5535235404968,
+    "epochs": 20,
+    "world_size": 3,
+    "global_batch_size": 768,
+    "checkpoint_every": 100,
+    "rank_learning_seconds": [
+      200.85992361199897,
+      200.76294198200048,
+      200.8615016210024
+    ]
+  },
+  "attempt_id": "ngds-abd0a3a35c7f4ae89d05-a1",
+  "task": "mnist-ddp",
+  "task_class": "ngds_tasks.mnist:MNISTTask",
+  "nominal_local_batch_size": 256,
+  "archived_initial_allocation": [
+    512,
+    128,
+    128
+  ],
+  "configured_worker_batch_limits": null,
+  "spline_profiled_max_batch_sizes": [
+    512,
+    512,
+    512
+  ],
+  "worker_cap_provenance": "Operations metadata does not retain resolved worker batch caps. Profiled maxima are spline input bounds and do not establish original caps.",
+  "artifact": {
+    "calculator_source_artifact_digest": "9748dcac55a98b930ff703803aecaa5c806402cf70b6db2bc7e6c1916c5ddaa9",
+    "calculator_source_git_commit": "b10f713d4d3c83f026ec313ecc8f27329a288078",
+    "calculator_source_rex_py_sha256": "c5ce29b4a07029bec7e2367e2f39ba593062605756f49528a9451dcec4f6c14f",
+    "initial_profile_artifact": "checkpoints/ngds-abd0a3a35c7f4ae89d05-a1/initial.json",
+    "rank_journal_artifacts": [
+      "metrics/ngds-abd0a3a35c7f4ae89d05-a1/rank-0.jsonl",
+      "metrics/ngds-abd0a3a35c7f4ae89d05-a1/rank-1.jsonl",
+      "metrics/ngds-abd0a3a35c7f4ae89d05-a1/rank-2.jsonl"
+    ]
+  },
+  "paired_baselines": [
+    {
+      "run_id": "ngds-39a0c19de33d48409af1",
+      "calculator": "fixed-batch-calculator",
+      "version": "v0.4.6",
+      "started_at": "2026-12-01T01:51:53.790806+09:00",
+      "ended_at": "2026-12-01T01:56:10.047057+09:00",
+      "operations_seconds": 256.2562508583069,
+      "epochs": 20,
+      "world_size": 3,
+      "global_batch_size": 768,
+      "checkpoint_every": 100,
+      "rank_learning_seconds": [
+        169.28654273400025,
+        169.19774131300073,
+        169.4028640510005
+      ]
+    },
+    {
+      "run_id": "ngds-9cc637b3b69c421cac35",
+      "calculator": "fixed-batch-calculator",
+      "version": "v0.4.6",
+      "started_at": "2026-12-01T01:57:13.065049+09:00",
+      "ended_at": "2026-12-01T02:01:07.593162+09:00",
+      "operations_seconds": 234.52811217308044,
+      "epochs": 20,
+      "world_size": 3,
+      "global_batch_size": 768,
+      "checkpoint_every": 100,
+      "rank_learning_seconds": [
+        170.33836695199716,
+        170.05627797600027,
+        170.04475825699774
+      ]
+    },
+    {
+      "run_id": "ngds-dfc5e2971ec24cf997e3",
+      "calculator": "omnilearn-proposal@9748dcac55a98b930ff703803aecaa5c806402cf70b6db2bc7e6c1916c5ddaa9",
+      "version": "v0.4.6",
+      "started_at": "2026-12-01T02:01:08.628896+09:00",
+      "ended_at": "2026-12-01T02:04:52.912496+09:00",
+      "operations_seconds": 224.28360033035278,
+      "epochs": 20,
+      "world_size": 3,
+      "global_batch_size": 768,
+      "checkpoint_every": 100,
+      "rank_learning_seconds": [
+        145.27757838300022,
+        145.19232568200096,
+        145.41103147899412
+      ]
+    },
+    {
+      "run_id": "ngds-2b130d162d584da79c34",
+      "calculator": "lbb-proposal@9748dcac55a98b930ff703803aecaa5c806402cf70b6db2bc7e6c1916c5ddaa9",
+      "version": "v0.4.6",
+      "started_at": "2026-12-01T02:05:21.232770+09:00",
+      "ended_at": "2026-12-01T02:09:19.284463+09:00",
+      "operations_seconds": 238.05169248580933,
+      "epochs": 20,
+      "world_size": 3,
+      "global_batch_size": 768,
+      "checkpoint_every": 100,
+      "rank_learning_seconds": [
+        161.97148103800282,
+        161.87235690099624,
+        161.98518818300363
+      ]
+    }
+  ],
+  "schema": {
+    "rank_files": "rank-0.jsonl through rank-2.jsonl. One object per rank per step, all time fields in seconds.",
+    "fields": [
+      "rank",
+      "step",
+      "global_step",
+      "epoch_index",
+      "allocation_version",
+      "local_batch_size",
+      "planned_local_batch_size",
+      "local_work_seconds",
+      "iteration_seconds",
+      "gradient_sync_seconds",
+      "allocation_wait_seconds"
+    ],
+    "profile_point_fields": [
+      "batch_size",
+      "local_work_seconds"
+    ]
+  },
+  "replay_notes": [
+    "Use all ranks at each global_step. All bundled steps have 768 actual samples. If partial batches are present in a different fixture, step-based evaluation omits them and omits the final training step. Positive allocation wait indicates an evaluation boundary in the historical run.",
+    "Beginning an evaluation and deciding to reallocate are distinct. allocation_version and planned_local_batch_size in a row reflect the allocation used during that step. A committed decision from step N appears in step N+1.",
+    "Seed the replay from the initial checkpoint state after profiling; do not use nominal per-worker batch size as initial allocation.",
+    "Within-step times do not include coordinator allocation wait. Do not sum wait time across ranks to estimate elapsed overhead."
+  ],
+  "focus_steps_inclusive": [
+    652,
+    1351
+  ],
+  "calculator_source_commit": "1bd81b078a6be2564ef520179099dcbadd395917",
+  "midterm_presentation": {
+    "title": "차분시 중간발표",
+    "pod_cpu_caps_by_worker": [
+      1,
+      1,
+      3
+    ],
+    "nominal_initial_local_batch_size": 256,
+    "setup_url": "https://docs.google.com/presentation/d/1PgtPePEb3ZT6HcumSNgYg75-K31P2X6tn32RMlFs9qE/edit#slide=id.bench2026_setup",
+    "result_url": "https://docs.google.com/presentation/d/1PgtPePEb3ZT6HcumSNgYg75-K31P2X6tn32RMlFs9qE/edit#slide=id.bench2026_metrics",
+    "allocation_url": "https://docs.google.com/presentation/d/1PgtPePEb3ZT6HcumSNgYg75-K31P2X6tn32RMlFs9qE/edit#slide=id.bench2026_rex",
+    "batch_limit_definition_url": "https://docs.google.com/presentation/d/1PgtPePEb3ZT6HcumSNgYg75-K31P2X6tn32RMlFs9qE/edit#slide=id.h325e0e62dcf883b0_21_175",
+    "match": "20 epochs, 1560 steps, global batch 768, REX Operations time 276.55 s rounded"
+  },
+  "data_sha256": {
+    "profile.json": "101e89822714799d93383f48b6585fbf71f8ac5ac38b7bcb8dd503b6a58f9d70",
+    "rank-0.jsonl": "4722de84b24bc9e8c2e26e342f7aa514f2e0eb5b5d4ea83f7baef3c4b8943344",
+    "rank-1.jsonl": "e4856c8b9eda9226038ca11de3a257dcbbe300d534a581ffd18fa8255aa80c60",
+    "rank-2.jsonl": "fa4d3038a33dc3adf956d5ee19055a90640547be841b0a5a705c6b7cdbe33465",
+    "compute-timings.csv": "d3914021eedda5cac06d2c6cd3297ba846c63bc3bed758a3a382970e2cf278d8"
+  },
+  "v6_source": {
+    "branch": "feature/calculator-v6",
+    "commit": "ccc4911a786c8f9fbd0a8dbd86b84bc421b8d29b",
+    "implementation_commit": "0fb312ede31eaf04d9e0712bca200b190b0a7b02",
+    "upstream_class": "ngds_calculators.v6:V6",
+    "upstream_v6_py_sha256": "49ba9ce28e00333179703ab935c8cfe6578c76ec0f88b8a0e78ce58838bf9368",
+    "profile_source": "archived_rex_local_work_medians",
+    "online_timing_source": "archived_rank_journals_forward_backward_seconds"
+  }
+}

@@ -924,15 +924,6 @@ System.register(
             (entry) => entry.implementations.calculator.length,
           ),
         },
-        {
-          key: "support",
-          title: "보조 파일",
-          entries: activeFiles.filter(
-            (entry) =>
-              !entry.implementations.task.length &&
-              !entry.implementations.calculator.length,
-          ),
-        },
       ];
       const rows = (entries, kind) =>
         h(
@@ -1052,32 +1043,27 @@ System.register(
                 h(
                   "div",
                   { style: columns(365) },
-                  ...groups
-                    .filter(
-                      (group) =>
-                        group.key !== "support" || group.entries.length,
-                    )
-                    .map(({ key, title, entries }) =>
+                  ...groups.map(({ key, title, entries }) =>
+                    h(
+                      "section",
+                      { key, "aria-labelledby": `ngds-library-${key}` },
                       h(
-                        "section",
-                        { key, "aria-labelledby": `ngds-library-${key}` },
-                        h(
-                          "h2",
-                          {
-                            id: `ngds-library-${key}`,
-                            style: { fontSize: "1.2rem", margin: "0 0 12px" },
-                          },
-                          title,
-                        ),
-                        entries.length
-                          ? rows(entries, key)
-                          : h(
-                              "p",
-                              { style: hint },
-                              "등록된 구현 파일이 없어요.",
-                            ),
+                        "h2",
+                        {
+                          id: `ngds-library-${key}`,
+                          style: { fontSize: "1.2rem", margin: "0 0 12px" },
+                        },
+                        title,
                       ),
+                      entries.length
+                        ? rows(entries, key)
+                        : h(
+                            "p",
+                            { style: hint },
+                            "등록된 구현 파일이 없어요.",
+                          ),
                     ),
+                  ),
                 ),
               removedFiles.length > 0 &&
                 h(
