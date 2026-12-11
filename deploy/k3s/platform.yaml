@@ -28,11 +28,14 @@ spec:
           volumeMounts:
             - {name: runs, mountPath: /runs}
             - {name: implementations, mountPath: /implementations}
+            - {name: dashboard, mountPath: /dashboards, readOnly: true}
       volumes:
         - name: runs
           persistentVolumeClaim: {claimName: runs}
         - name: implementations
           persistentVolumeClaim: {claimName: implementations}
+        - name: dashboard
+          configMap: {name: grafana-dashboard}
 ---
 apiVersion: v1
 kind: Service

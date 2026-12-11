@@ -24,6 +24,7 @@ from operations.implementation_files import (
     write_source,
 )
 from operations.kubernetes import Kubernetes, worker_resources
+from operations.metrics_export import exportable, write_metrics_export
 from operations.progress import describe_progress, record_progress, training_progress
 from operations.test_patterns import (
     PATTERN_ID,
@@ -34,6 +35,8 @@ from operations.test_patterns import (
 
 ACTIVE = {"starting", "waiting", "running", "stopping"}
 RUN_ID = re.compile(r"^run-[a-f0-9]{16}$")
+RUN_EXPORT = re.compile(r"/runs(?:/(run-[a-f0-9]{16}))?/export")
+EXPORT_SLOT = threading.BoundedSemaphore()
 WORKER_SETTINGS = {"worker_cpu_cores", "worker_memory_mib", "worker_threads"}
 
 
@@ -385,9 +388,38 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def export_metrics(self, runs, run_id):
+        with runs.lock:
+            selected = [
+                run
+                for run in runs.runs.values()
+                if (run_id is None or run["id"] == run_id) and exportable(run)
+            ]
+        if not selected:
+            self.respond(404, {"error": "No completed runs to export"})
+            return
+        if not EXPORT_SLOT.acquire(blocking=False):
+            self.respond(503, {"error": "Another metrics export is in progress"})
+            return
+
+        try:
+            name = f"{run_id or 'ngds'}-metrics.zip"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.end_headers()
+            write_metrics_export(self.wfile, runs.root, selected, runs.prometheus_url)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            EXPORT_SLOT.release()
+
     def do_GET(self):
         runs = self.server.runs
         path = self.path.split("?", 1)[0]
+        if match := RUN_EXPORT.fullmatch(path):
+            self.export_metrics(runs, match[1])
+            return
         with runs.lock:
             if path == "/healthz":
                 self.respond(200, {"status": "ok"})

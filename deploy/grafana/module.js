@@ -751,14 +751,41 @@ System.register(
       return response.json();
     }
 
-    function saveFile(name, source, contentType) {
-      const url = URL.createObjectURL(
-        new Blob([source], { type: contentType }),
+    function MetricsExportLink({ runId, size }) {
+      const path = runId ? `/runs/${runId}/export` : "/runs/export";
+      return React.createElement(
+        Button,
+        {
+          type: "button",
+          variant: "secondary",
+          size,
+          icon: "download-alt",
+          onClick: () =>
+            downloadFile(
+              `${config.appSubUrl}/api/plugin-proxy/ngds-training-app/read${path}`,
+              `${runId || "ngds"}-metrics.zip`,
+            ),
+        },
+        runId ? "지표 ZIP 내보내기" : "지표 일괄 내보내기",
       );
+    }
+
+    function canExportMetrics(run) {
+      return run.status === "complete" && !run.cleanup_pending;
+    }
+
+    function downloadFile(url, name) {
       const link = document.createElement("a");
       link.href = url;
       link.download = name;
       link.click();
+    }
+
+    function saveFile(name, source, contentType) {
+      const url = URL.createObjectURL(
+        new Blob([source], { type: contentType }),
+      );
+      downloadFile(url, name);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
@@ -2011,7 +2038,22 @@ System.register(
             error,
           ),
         form,
-        h("h2", { style: sectionTitle }, "실행 기록"),
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 8,
+            },
+          },
+          h("h2", { style: { ...sectionTitle, margin: 0 } }, "실행 기록"),
+          data.runs.some(canExportMetrics) &&
+            h(MetricsExportLink, { size: "sm" }),
+        ),
         !data.runs.length && h("p", { style: hint }, "실행 기록이 없어요."),
         ...data.runs.map((run, index) =>
           h(
@@ -2102,6 +2144,8 @@ System.register(
                 },
                 "실행 기록 내보내기",
               ),
+              canExportMetrics(run) &&
+                h(MetricsExportLink, { runId: run.id, size: "sm" }),
               canManage &&
                 !active.has(run.status) &&
                 !run.cleanup_pending &&
