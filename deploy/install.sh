@@ -55,6 +55,9 @@ kubectl -n ngds create configmap grafana-dashboard --dry-run=client -o yaml \
 
 kubectl -n ngds apply -f deploy/k3s/access.yaml -f deploy/k3s/storage.yaml -f deploy/k3s/monitoring.yaml
 sed "s|ngds-control:install|$CONTROL_IMAGE|" deploy/k3s/platform.yaml | kubectl -n ngds apply -f -
+if [ -n "$GPU_WORKER_IMAGE" ]; then
+  sed "s|ngds-gpu-exporter:install|$GPU_WORKER_IMAGE|" deploy/k3s/gpu-exporter.yaml | kubectl -n ngds apply -f -
+fi
 kubectl -n ngds rollout restart deployment/operations deployment/grafana deployment/prometheus
 for deployment in operations grafana prometheus; do
   kubectl -n ngds rollout status "deployment/$deployment" --timeout=5m

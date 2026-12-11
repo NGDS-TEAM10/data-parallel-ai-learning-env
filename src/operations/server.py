@@ -2,18 +2,40 @@ import json
 import logging
 import os
 import re
+import shutil
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from uuid import uuid4
 
-from implementations import discover_implementations, parse_implementation
+from implementations import (
+    discover_implementation_files,
+    discover_implementations,
+    validate_implementation,
+)
 from observability.benchmark import aggregate
+from operations.implementation_files import (
+    MAX_SOURCE_BYTES,
+    read_source,
+    remove_source,
+    restore_source,
+    seed_default_implementations,
+    write_source,
+)
 from operations.kubernetes import Kubernetes, worker_resources
+from operations.progress import describe_progress, record_progress, training_progress
 
 ACTIVE = {"starting", "waiting", "running", "stopping"}
 RUN_ID = re.compile(r"^run-[a-f0-9]{16}$")
+WORKER_SETTINGS = {"worker_cpu_cores", "worker_memory_mib", "worker_threads"}
+
+
+def validate_worker_settings(settings):
+    worker_resources(settings)
+    threads = settings.get("worker_threads", 1)
+    if type(threads) is not int or not 1 <= threads <= 2**31 - 1:
+        raise ValueError("Worker threads must be a positive 32-bit integer")
 
 
 class Runs:
@@ -35,6 +57,7 @@ class Runs:
         self.cluster_error = None
 
     def save(self, run):
+        record_progress(run, time.time())
         folder = self.root / run["id"]
         folder.mkdir(exist_ok=True)
         path = folder / "run.json"
@@ -65,13 +88,13 @@ class Runs:
             "task",
             "calculator",
         }
-        optional = {"worker_cpu_cores", "worker_memory_mib", "worker_threads"}
+        optional = WORKER_SETTINGS | {"node_resources", "checkpoint_enabled"}
         if not required <= request.keys() or request.keys() - required - optional:
             raise ValueError("Unexpected run settings")
-        worker_resources(request)
-        threads = request.get("worker_threads", 1)
-        if type(threads) is not int or not 1 <= threads <= 2**31 - 1:
-            raise ValueError("Worker threads must be a positive 32-bit integer")
+        validate_worker_settings(request)
+        checkpoint_enabled = request.get("checkpoint_enabled", True)
+        if type(checkpoint_enabled) is not bool:
+            raise ValueError("Checkpoint setting must be a boolean")
         if (
             not isinstance(nodes, list)
             or not nodes
@@ -79,6 +102,16 @@ class Runs:
             or len(set(nodes)) != len(nodes)
         ):
             raise ValueError("Select distinct computing nodes")
+        overrides = request.get("node_resources", {})
+        if not isinstance(overrides, dict) or not overrides.keys() <= set(nodes):
+            raise ValueError("Resource overrides must refer to selected nodes")
+        for node, settings in overrides.items():
+            if not isinstance(settings, dict) or settings.keys() - WORKER_SETTINGS:
+                raise ValueError(f"{node}: Unexpected Worker resource settings")
+            try:
+                validate_worker_settings(settings)
+            except ValueError as error:
+                raise ValueError(f"{node}: {error}") from error
         if len(nodes) > 16 or device not in {"cpu", "cuda"}:
             raise ValueError("Select a valid device and at most 16 nodes")
         if (
@@ -101,7 +134,7 @@ class Runs:
                 )
         for kind in ("task", "calculator"):
             try:
-                parse_implementation(request[kind])
+                validate_implementation(request[kind])
             except ValueError as error:
                 raise ValueError(f"{kind}: {error}") from error
         if any(
@@ -116,6 +149,14 @@ class Runs:
         attempts.append(
             {"id": attempt, "world_size": len(nodes), "nodes": nodes, "started": now}
         )
+        settings = {
+            **request,
+            "worker_threads": request.get("worker_threads", 1),
+            "checkpoint_enabled": checkpoint_enabled,
+        }
+        settings.pop("node_resources", None)
+        if overrides := {node: values for node, values in overrides.items() if values}:
+            settings["node_resources"] = overrides
         run = {
             "id": run_id,
             "attempt_id": attempt,
@@ -129,11 +170,11 @@ class Runs:
             "nodes": nodes,
             "registered": [],
             "status": "starting",
-            "settings": {**request, "worker_threads": threads},
+            "settings": settings,
         }
-        if before:
-            if "learning_started" in before:
-                run["learning_started"] = before["learning_started"]
+        if before and "learning_started" in before:
+            run["learning_started"] = before["learning_started"]
+        if before and checkpoint_enabled:
             checkpoints = (
                 path
                 for path in (self.root / run_id / "checkpoints").glob("*/*.pt")
@@ -161,7 +202,7 @@ class Runs:
         attempt = run["attempt_id"]
         state = run["status"]
         if state == "stopping" or run.get("cleanup_pending"):
-            if self.cluster.cleanup(attempt):
+            if self.cluster.cleanup(run):
                 if state == "stopping":
                     self.finish(run, "stopped")
                 run["cleanup_pending"] = False
@@ -175,35 +216,63 @@ class Runs:
         if state not in {"waiting", "running"}:
             return
         descriptor = self.cluster.coordinator_status(attempt)
-        job = self.cluster.trainjob(attempt)
+        job = self.cluster.workload(run)
+        if descriptor:
+            run["registered"] = descriptor.get("registered_ranks", [])
+            if (
+                descriptor.get("prepared")
+                and descriptor.get("all_workers_registered")
+                and descriptor.get("status") != "failed"
+            ):
+                run.setdefault("learning_started", time.time())
+                run["status"] = "running"
+        try:
+            pods, warnings = self.cluster.observe_run(attempt, job_created=bool(job))
+        except (OSError, RuntimeError) as error:
+            run.setdefault("progress", {})["observation_error"] = str(error)
+        else:
+            run["progress"] = describe_progress(
+                run, descriptor, job, pods, warnings, None
+            )
+
+        if run["status"] == "running":
+            journal = self.root / run["id"] / "metrics" / attempt / "rank-0.jsonl"
+            run["training_progress"] = training_progress(
+                journal, int(time.time() * 1000)
+            )
+
         if descriptor and descriptor.get("status") == "failed":
             self.finish(
                 run, "failed", descriptor.get("failure_reason", "Coordinator failed")
             )
             return
         conditions = job.get("status", {}).get("conditions", []) if job else []
-        if any(
-            item["type"] in {"Failed", "FailureTarget"} and item["status"] == "True"
-            for item in conditions
-        ):
-            self.finish(run, "failed", "Trainer reported a failed workload")
+        failure = next(
+            (
+                item
+                for item in conditions
+                if item["type"] in {"Failed", "FailureTarget"}
+                and item["status"] == "True"
+            ),
+            None,
+        )
+        if failure:
+            self.finish(
+                run,
+                "failed",
+                failure.get("message")
+                or failure.get("reason")
+                or "Kubernetes reported a failed workload",
+            )
             return
-        if descriptor and not job and run["status"] == "waiting":
-            self.cluster.ensure_trainjob(run)
-        if not job and run["status"] == "running":
-            self.finish(run, "failed", "Trainer workload disappeared")
+        if descriptor and not job and state == "waiting":
+            self.cluster.ensure_workload(run)
+        if not job and state == "running":
+            self.finish(run, "failed", "Training workload disappeared")
             return
-        if (
-            descriptor
-            and descriptor.get("prepared")
-            and descriptor.get("all_workers_registered")
-        ):
-            run.setdefault("learning_started", time.time())
-            run["status"] = "running"
-        if descriptor:
-            run["registered"] = descriptor.get("registered_ranks", [])
         complete = any(
-            item["type"] in {"Complete", "Succeeded"} and item["status"] == "True"
+            item["type"] in {"Complete", "Completed", "Succeeded"}
+            and item["status"] == "True"
             for item in conditions
         )
         if complete and descriptor and descriptor.get("status") == "complete":
@@ -223,9 +292,8 @@ class Runs:
         while not stop.is_set():
             try:
                 nodes = self.cluster.nodes()
-                implementation_choices = discover_implementations()
                 with self.lock:
-                    self.implementation_choices = implementation_choices
+                    self.implementation_choices = discover_implementations()
                     self.cluster_nodes = nodes
                     self.cluster_error = None
                     for run in self.runs.values():
@@ -256,62 +324,105 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        if self.path == "/healthz":
-            self.respond(200, {"status": "ok"})
-        elif self.path == "/runs":
-            with self.server.runs.lock:
-                self.respond(200, self.server.runs.view())
+        runs = self.server.runs
+        path = self.path.split("?", 1)[0]
+        with runs.lock:
+            if path == "/healthz":
+                self.respond(200, {"status": "ok"})
+            elif path == "/runs":
+                self.respond(200, runs.view())
+            else:
+                self.respond(404, {"error": "Unknown route"})
+
+    def read_payload(self, limit):
+        length = int(self.headers.get("Content-Length", "0"))
+        if (
+            not 0 < length <= limit
+            or self.headers.get_content_type() != "application/json"
+        ):
+            raise ValueError("Expected a JSON object")
+        self.connection.settimeout(5)
+        data = json.loads(self.rfile.read(length))
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
+        return data
+
+    def manage_files(self, action, runs):
+        if action == "list":
+            return {"files": discover_implementation_files()}
+        data = self.read_payload(6 * MAX_SOURCE_BYTES + 4096)
+        name = data.get("path")
+        if action == "download":
+            return {"source": read_source(name)}
+        if any(
+            run["status"] in ACTIVE or run.get("cleanup_pending")
+            for run in runs.runs.values()
+        ):
+            raise ValueError("Wait for the active run and its resources to finish")
+        if action == "upload":
+            write_source(data.get("name"), data.get("source"))
+        elif action == "delete":
+            remove_source(name)
+        elif action == "restore":
+            restore_source(name)
         else:
-            self.respond(404, {"error": "Unknown route"})
+            raise ValueError("Unknown implementation action")
+        runs.implementation_choices = discover_implementations()
+        return {"files": discover_implementation_files()}
 
     def do_POST(self):
         runs = self.server.runs
         try:
             with runs.lock:
+                parts = self.path.strip("/").split("/")
                 if self.path == "/runs":
-                    length = int(self.headers.get("Content-Length", "0"))
-                    if (
-                        not 0 < length <= 32768
-                        or self.headers.get_content_type() != "application/json"
-                    ):
-                        raise ValueError("Expected a JSON object")
-                    self.connection.settimeout(5)
-                    data = json.loads(self.rfile.read(length))
-                    if not isinstance(data, dict):
-                        raise ValueError("Expected a JSON object")
-                    run = runs.start(data)
-                else:
-                    parts = self.path.strip("/").split("/")
-                    if (
-                        len(parts) != 3
-                        or parts[0] != "runs"
-                        or not RUN_ID.fullmatch(parts[1])
-                        or parts[1] not in runs.runs
-                    ):
-                        self.respond(404, {"error": "Unknown run"})
-                        return
+                    result = runs.start(self.read_payload(32768))
+                elif len(parts) == 2 and parts[0] == "implementations":
+                    result = self.manage_files(parts[1], runs)
+                elif (
+                    len(parts) == 3
+                    and parts[0] == "runs"
+                    and RUN_ID.fullmatch(parts[1])
+                    and parts[1] in runs.runs
+                ):
                     run = runs.runs[parts[1]]
-                    if parts[2] == "stop" and run["status"] in ACTIVE:
+                    action = parts[2]
+                    if action == "stop" and run["status"] in ACTIVE:
                         run["status"] = "stopping"
                         runs.save(run)
                     elif (
-                        parts[2] == "retry"
+                        action == "retry"
                         and run["status"] in {"failed", "stopped"}
                         and not run.get("cleanup_pending")
                     ):
                         run = runs.start(run["settings"], before=run)
+                    elif (
+                        action == "delete"
+                        and run["status"] not in ACTIVE
+                        and not run.get("cleanup_pending")
+                    ):
+                        shutil.rmtree(runs.root / run["id"])
+                        del runs.runs[run["id"]]
+                        run = {"deleted": parts[1]}
                     else:
                         raise ValueError("Action unavailable for this run")
-                self.respond(202, run)
+                    result = run
+                else:
+                    self.respond(404, {"error": "Unknown route"})
+                    return
+                self.respond(202, result)
+        except FileNotFoundError:
+            self.respond(404, {"error": "File was not found"})
         except ValueError as error:
             self.respond(400, {"error": str(error)})
         except (OSError, RuntimeError):
-            logging.exception("Run request failed")
+            logging.exception("Management request failed")
             self.respond(503, {"error": "Kubernetes or shared storage is unavailable"})
 
 
 def main():
     stop = threading.Event()
+    seed_default_implementations()
     runs = Runs(Kubernetes(), "/runs", os.environ["PROMETHEUS_URL"])
     with ThreadingHTTPServer(("0.0.0.0", 8080), Handler) as server:
         server.runs = runs

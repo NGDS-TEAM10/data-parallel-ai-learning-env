@@ -35,7 +35,7 @@ flowchart TB
         end
 
         subgraph shared["클러스터 공통 리소스"]
-            jobs["TrainJob → JobSet → Job"]
+            jobs["TrainJob → JobSet → Job<br/>노드별 자원 지정 시 JobSet → Job"]
             claims["RWX PVC · runs / implementations"]
             settings["ConfigMap · Secret · ServiceAccount · RBAC"]
         end
@@ -49,7 +49,7 @@ flowchart TB
             end
         end
 
-        exporters["노드별 Node Exporter · kubelet/cAdvisor<br/>GPU 환경에서 DCGM 선택"]
+        exporters["노드별 Node Exporter · kubelet/cAdvisor<br/>NVIDIA GPU Exporter"]
     end
 
     browser -->|kubectl port-forward · 127.0.0.1:3000| grafanaSvc
@@ -80,7 +80,7 @@ flowchart TB
     nfs --> nfsDisk
 ```
 
-Coordinator와 Worker는 학습을 제출할 때 생성되며, 각 Worker는 선택한 컴퓨팅 노드에 하나씩 배치된다.
+Coordinator와 Worker는 학습을 제출할 때 생성되며, 각 Worker는 선택한 컴퓨팅 노드에 하나씩 배치된다. 노드별 자원을 지정한 실행에서는 JobSet이 rank마다 별도의 Worker 템플릿을 사용한다.
 
 ### 1. 관리 노드와 컴퓨팅 노드 준비
 
@@ -205,7 +205,7 @@ kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable
 kubectl label node gpu-worker-1 gpu-worker-2 ngds/gpu-group=verified-group --overwrite
 ```
 
-DCGM 지표를 수집하려면 Exporter를 `ngds` 네임스페이스에 배치하고 Pod 라벨 `app=ngds-gpu-exporter`와 컨테이너 포트 9400을 설정한다.
+CUDA Worker 이미지를 지정하면 설치 스크립트가 GPU 노드마다 `nvidia-smi` 기반 Exporter를 배포한다. Prometheus가 장치 사용률과 메모리 사용량·총량을 수집한다.
 
 ### 5. 이미지 빌드와 시스템 배포
 
@@ -269,20 +269,19 @@ mirrors:
 
 빌드 호스트의 저장소 루트에서 실행한다. 자체 레지스트리로 올릴 때는 빌드 호스트의 루프백 주소를 쓰고, 배포 시에는 같은 이미지의 사설망 주소를 쓴다. 이미 준비된 HTTPS 레지스트리를 사용한다면 푸시와 배포에 같은 저장소 경로를 사용하고, 인증이 필요한 경우 빌드 호스트에서 `docker login`을, 각 K3s 노드에서 pull 인증 설정을 진행한다. [K3s 레지스트리 인증](https://docs.k3s.io/installation/private-registry#with-authentication)
 
-관리 노드와 컴퓨팅 노드의 아키텍처는 `kubectl get nodes -L kubernetes.io/arch`로 확인한다. 둘 다 ARM64인 경우 두 플랫폼 값을 `linux/arm64`로 바꾼다.
+`kubectl get nodes -L kubernetes.io/arch`로 노드 아키텍처를 확인한다. `NGDS_CONTROL_PLATFORM`에는 관리 노드의 플랫폼을 지정한다. `NGDS_CPU_PLATFORMS`에는 CPU 학습에 사용할 모든 컴퓨팅 노드의 플랫폼을 쉼표로 나열한다. GPU가 있는 노드를 CPU 학습에도 사용할 경우 해당 플랫폼을 포함한다. 여러 플랫폼을 빌드하려면 모든 대상 플랫폼을 지원하는 Buildx 빌더가 필요하다. [Docker 멀티 플랫폼 빌드](https://docs.docker.com/build/building/multi-platform/)
 
 ```sh
 NGDS_PUSH_REPO='127.0.0.1:5000/ngds'
 NGDS_IMAGE_TAG='initial'
 NGDS_CONTROL_PLATFORM='linux/amd64'
-NGDS_CPU_PLATFORM='linux/amd64'
+NGDS_CPU_PLATFORMS='linux/amd64,linux/arm64'
 
 docker buildx build --load --platform "$NGDS_CONTROL_PLATFORM" \
   --target control -t "$NGDS_PUSH_REPO/control:$NGDS_IMAGE_TAG" .
 docker push "$NGDS_PUSH_REPO/control:$NGDS_IMAGE_TAG"
-docker buildx build --load --platform "$NGDS_CPU_PLATFORM" \
+docker buildx build --push --platform "$NGDS_CPU_PLATFORMS" \
   --target worker-cpu -t "$NGDS_PUSH_REPO/worker-cpu:$NGDS_IMAGE_TAG" .
-docker push "$NGDS_PUSH_REPO/worker-cpu:$NGDS_IMAGE_TAG"
 ```
 
 GPU 실행을 사용할 때만 CUDA Worker 이미지도 올린다. 예시는 `linux/amd64` GPU 노드용이다.
@@ -330,13 +329,15 @@ kubectl -n ngds port-forward --address 127.0.0.1 svc/grafana 3000:3000
 ## 사용자 메뉴얼
 
 1. Grafana에 로그인하고 **NGDS 학습** 페이지를 연다. 시작, 중지, 재시도에는 조직 관리자 계정을 사용한다.
-2. TrainingTask와 Calculator를 목록에서 선택하고, 학습 장치, 컴퓨팅 노드, Epoch, 글로벌 배치 크기를 지정한다. 각 rank에 최소 한 샘플을 배분하므로 글로벌 배치 크기는 선택한 노드 수 이상이어야 한다. **Worker당 자원**에서 CPU 코어, 호스트 메모리(MiB), PyTorch 연산 스레드 수를 지정할 수 있다. CPU와 메모리는 입력한 값을 요청량과 상한으로 함께 적용한다. 비워 두면 CPU 1코어와 메모리 1024MiB를 요청하고 해당 자원에 별도 상한을 지정하지 않는다. 스레드 기본값은 1이며, 입력값은 실행 기록에 저장되어 재시도에 사용된다.
-3. 시작 후 실행 기록에서 상태와 등록한 rank를 확인한다. **학습 지표** 대시보드에서 Run ID를 선택해 배치 크기, 로컬 계산 및 동기화 시간, 처리량, GPU 메모리를 확인한다. DCGM이 배포된 경우 장치 사용률도 표시된다.
-4. 실행별 `run.json`, rank 저널, 체크포인트, 최종 모델은 `runs` PVC에 저장된다. 중지·실패 후 **재시도**하면 완료된 체크포인트가 있을 때 이어서 실행한다. 학습이 끝나면 **벤치마크 결과**에서 Learning Prep Time, Total Learning Time, Total Computing Load, Node Load Imbalance, Node Computing Time Imbalance를 확인한다. Total Computing Load 카드는 CPU 대용 지표로 학습 반복 중 Worker 프로세스의 CPU 시간 합계(코어·초)를 표시한다. 전체 실행 시간과 처리 샘플 수는 상세 항목에 표시한다.
+2. TrainingTask와 Calculator를 목록에서 선택하고, 학습 장치, 컴퓨팅 노드, Epoch, 글로벌 배치 크기를 지정한다. 각 rank에 최소 한 샘플을 배분하므로 글로벌 배치 크기는 선택한 노드 수 이상이어야 한다. 선택한 노드의 **자원 설정**을 펼쳐 CPU 코어, 호스트 메모리(MiB), PyTorch 연산 스레드 수를 지정할 수 있다. 각 노드의 빈 항목에는 CPU 1코어, 메모리 1024MiB, PyTorch 1스레드 기본값이 적용된다. CPU와 메모리에 값을 입력하면 그 노드의 요청량과 상한에 같은 값을 적용한다. 입력값은 실행 기록에 저장되어 재시도에 사용된다. **중간 체크포인트 저장**은 기본으로 켜져 있다.
+3. 시작 후 실행 기록에서 Coordinator 준비, Worker 배치, rank 등록, 학습과 결과 집계 상태를 확인한다. Worker를 배치하지 못하거나 컨테이너 시작이 지연되면 Kubernetes가 보고한 이유가 표시된다. 각 단계를 누르면 해당 시도의 첫 관측과 마지막 변경 시각, Worker 상태, 오류를 볼 수 있다. 단계 기록은 `run.json`에 보관되어 학습 완료 후에도 조회할 수 있다. 학습 중에는 완료 스텝과 최근 실제 처리 속도로 추정한 남은 학습 시간을 확인할 수 있다. **학습 지표** 대시보드에서 Run ID를 선택해 배치 크기, 스텝당 계산·동기화 시간, 처리량, Worker별 배분 대기 시간, 노드·Worker 자원 지표를 확인한다. GPU 노드는 장치 사용률과 메모리 사용량·총량을 제공한다. 실행 기록에서 각 실행을 JSON으로 내보낼 수 있고, 관리자는 종료된 실행 기록을 삭제할 수 있다.
+4. 실행별 `run.json`, rank 저널, 최종 모델은 `runs` PVC에 저장된다. 중간 체크포인트도 켜 두면 같은 볼륨에 저장된다. 중지·실패 후 **재시도**하면 마지막으로 저장된 체크포인트에서 이어서 실행하고, 체크포인트를 껐으면 처음부터 학습한다. 학습이 끝나면 **벤치마크 결과**에서 Learning Prep Time, Total Learning Time, Total Computing Load, Node Load Imbalance, Node Computing Time Imbalance를 확인한다. Total Computing Load 카드는 CPU 대용 지표로 학습 반복 중 Worker 프로세스의 CPU 시간 합계(코어·초)를 표시한다. 전체 실행 시간과 처리 샘플 수는 상세 항목에 표시한다.
 
 ## 구현체 계약
 
-`src/calculator/api.py`의 `AllocationCalculator`와 `src/worker/tasks/training_task.py`의 `TrainingTask`를 사용한다. 외부 구현체는 관리자 권한으로 `implementations` PVC에 Python 모듈을 넣고 Grafana의 목록에서 선택한다. 목록에 나타나지 않는 구현체는 **직접 입력**을 선택해 `module:Class`를 지정한다. 예를 들어 `team/rex_trial.py`의 `REXTrial`은 `team.rex_trial:REXTrial`로 실행한다. Worker와 Coordinator는 실행할 때 해당 클래스를 불러온다. 실험에 사용한 소스와 이미지 태그 또는 digest를 함께 보관하면 같은 조건을 재현할 수 있다.
+`src/calculator/api.py`의 `AllocationCalculator`와 `src/worker/tasks/training_task.py`의 `TrainingTask`를 구현한다. 최초 설치 시 Operations는 이미지에 포함된 기본 구현을 공유 `implementations` PVC에 복사한다. Grafana의 **Task·Calculator 파일** 페이지에서 UTF-8 Python 파일을 선택해 업로드한다. 시스템이 파일명에서 Python 모듈명을 정하고, 탐색한 클래스를 학습 선택 목록에 표시한다. 구현 파일은 같은 페이지에서 다운로드·삭제할 수 있다. 기본 제공 파일은 제거 후 같은 페이지에서 복원할 수 있다.
+
+Worker와 Coordinator는 실행에 선택한 소스를 이 PVC에서 읽는다. 목록에 나타나지 않는 구현체는 **직접 입력**으로 PVC 안의 `module:Class`를 지정할 수 있다. 예를 들어 `rex_trial.py`의 `REXTrial`은 `rex_trial:REXTrial`이다. 실행 시 설치에 사용한 로컬 체크아웃 경로는 필요하지 않다. 실험에 사용한 소스와 이미지 태그 또는 digest를 함께 보관하면 같은 조건을 재현할 수 있다.
 
 Calculator는 평가 시점, rank별 관측 요구 사항, 필요할 경우 프로파일링 및 추가 Prometheus 조회를 정의한다. Coordinator는 필요한 관측이 모인 뒤 `should_reallocate`를 호출한다. 관측을 충족하지 못한 평가에서는 기존 배치를 유지한다. Prometheus 기반 지표는 `resource_requirements`의 PromQL 및 pod/node/global 범위로 선언하고 `resource_metrics`에서 읽는다. 실시간 Worker 관측은 `metrics`에 들어간다.
 

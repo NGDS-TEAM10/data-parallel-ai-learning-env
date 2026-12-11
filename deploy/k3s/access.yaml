@@ -22,12 +22,21 @@ rules:
   - apiGroups: [""]
     resources: [services]
     verbs: [get, create, delete]
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [list]
   - apiGroups: [apps]
     resources: [deployments]
     verbs: [get, create, delete]
   - apiGroups: [trainer.kubeflow.org]
     resources: [trainjobs]
     verbs: [get, create, delete]
+  - apiGroups: [jobset.x-k8s.io]
+    resources: [jobsets]
+    verbs: [get, create, delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

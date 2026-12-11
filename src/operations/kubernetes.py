@@ -3,6 +3,7 @@ import os
 import ssl
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -18,6 +19,9 @@ class Kubernetes:
         self.deployments = f"/apis/apps/v1/namespaces/{self.namespace}/deployments"
         self.trainjobs = (
             f"/apis/trainer.kubeflow.org/v1alpha1/namespaces/{self.namespace}/trainjobs"
+        )
+        self.jobsets = (
+            f"/apis/jobset.x-k8s.io/v1alpha2/namespaces/{self.namespace}/jobsets"
         )
 
     def request(self, path, method="GET", body=None):
@@ -141,20 +145,74 @@ class Kubernetes:
         except (URLError, TimeoutError):
             return None
 
-    def ensure_trainjob(self, run):
-        self.request(self.trainjobs, "POST", build_trainjob(run))
+    def ensure_workload(self, run):
+        if run["settings"].get("node_resources"):
+            self.request(self.jobsets, "POST", build_worker_jobset(run))
+        else:
+            self.request(self.trainjobs, "POST", build_trainjob(run))
 
-    def trainjob(self, attempt):
-        return self.request(f"{self.trainjobs}/{attempt}")
+    def workload(self, run):
+        collection = (
+            self.jobsets if run["settings"].get("node_resources") else self.trainjobs
+        )
+        return self.request(f"{collection}/{run['attempt_id']}")
 
-    def cleanup(self, attempt):
-        job = f"{self.trainjobs}/{attempt}"
-        self.request(job, "DELETE", {"propagationPolicy": "Foreground"})
-        if self.request(job) is not None:
+    def observe_run(self, attempt, *, job_created):
+        selector = urlencode({"labelSelector": f"ngds/run={attempt}"})
+        pods = self.request(f"{self.core}/pods?{selector}")["items"]
+        pending = {
+            ("Pod", pod["metadata"]["name"])
+            for pod in pods
+            if pod.get("status", {}).get("phase", "Pending") in {"Pending", "Failed"}
+        }
+        if job_created and not any(
+            pod["metadata"].get("labels", {}).get("app") == "worker" for pod in pods
+        ):
+            pending.add(("JobSet", attempt))
+        warnings = {}
+        if pending:
+            events = self.request(f"{self.core}/events?fieldSelector=type%3DWarning")[
+                "items"
+            ]
+            for event in sorted(
+                events,
+                key=lambda event: (
+                    event.get("series", {}).get("lastObservedTime")
+                    or event.get("lastTimestamp")
+                    or event.get("eventTime")
+                    or event["metadata"].get("creationTimestamp", "")
+                ),
+            ):
+                ref = event.get("involvedObject", {})
+                key = (ref.get("kind"), ref.get("name"))
+                if key in pending:
+                    warnings[key] = event
+        return pods, warnings
+
+    def cleanup(self, run):
+        attempt = run["attempt_id"]
+        trainjob = f"{self.trainjobs}/{attempt}"
+        deletion = {"propagationPolicy": "Background"}
+        self.request(trainjob, "DELETE", deletion)
+        if self.request(trainjob) is not None:
             return False
+
+        jobset = f"{self.jobsets}/{attempt}"
+        if run["settings"].get("node_resources"):
+            self.request(jobset, "DELETE", deletion)
+        if self.request(jobset) is not None:
+            return False
+        job_selector = urlencode(
+            {"labelSelector": f"jobset.sigs.k8s.io/jobset-name={attempt}"}
+        )
+        jobs = f"/apis/batch/v1/namespaces/{self.namespace}/jobs?{job_selector}"
+        if self.request(jobs)["items"]:
+            return False
+
         self.request(f"{self.deployments}/{attempt}", "DELETE")
         self.request(f"{self.core}/services/{coordinator_service(attempt)}", "DELETE")
-        return True
+        pod_selector = urlencode({"labelSelector": f"ngds/run={attempt}"})
+        return not self.request(f"{self.core}/pods?{pod_selector}")["items"]
 
 
 def coordinator_service(attempt):
@@ -209,10 +267,9 @@ def worker_resources(settings, *, gpu=False):
     return {"requests": requests, **({"limits": limits} if limits else {})}
 
 
-def build_trainjob(run):
+def worker_launch(run, run_settings):
     attempt = run["attempt_id"]
     output = f"/runs/{run['id']}"
-    run_settings = run.get("settings", {})
     threads = str(run_settings.get("worker_threads", 1))
     settings = {
         "RUN_ID": attempt,
@@ -247,15 +304,26 @@ def build_trainjob(run):
         str(run["global_batch_size"]),
         "--output",
         f"{output}/attempts/{attempt}/model.pt",
-        "--checkpoint-dir",
-        f"{output}/checkpoints/{attempt}",
+        "--metrics-dir",
+        f"{output}/metrics/{attempt}",
     ]
+    if run_settings.get("checkpoint_enabled", True):
+        args.extend(["--checkpoint-dir", f"{output}/checkpoints/{attempt}"])
     if run.get("resume_from"):
         args.extend(["--resume-from", run["resume_from"]])
     gpu = run["device"] == "cuda"
-    resources = worker_resources(run_settings, gpu=gpu)
+    return {
+        "image": os.environ["GPU_WORKER_IMAGE" if gpu else "CPU_WORKER_IMAGE"],
+        "command": ["torchrun"],
+        "args": args,
+        "env": env,
+        "resources": worker_resources(run_settings, gpu=gpu),
+    }
+
+
+def worker_pod(attempt, nodes):
     labels = {"ngds/run": attempt, "app": "worker"}
-    pod = {
+    return {
         "metadata": {"labels": labels, "annotations": {"prometheus.io/scrape": "true"}},
         "spec": {
             "serviceAccountName": "worker",
@@ -273,7 +341,7 @@ def build_trainjob(run):
                                     }
                                 ]
                             }
-                            for node in run["nodes"]
+                            for node in nodes
                         ]
                     }
                 },
@@ -290,6 +358,13 @@ def build_trainjob(run):
             "containers": [{"name": "node", "volumeMounts": mounts()}],
         },
     }
+
+
+def build_trainjob(run):
+    attempt = run["attempt_id"]
+    launch = worker_launch(run, run["settings"])
+    pod = worker_pod(attempt, run["nodes"])
+    labels = pod["metadata"]["labels"]
     patch = {
         "manager": "ngds/trainer",
         "trainingRuntimeSpec": {
@@ -309,14 +384,70 @@ def build_trainjob(run):
         "spec": {
             "runtimeRef": {"name": "torch-distributed"},
             "trainer": {
-                "image": os.environ["GPU_WORKER_IMAGE" if gpu else "CPU_WORKER_IMAGE"],
+                "image": launch["image"],
                 "numNodes": len(run["nodes"]),
                 "numProcPerNode": 1,
-                "command": ["torchrun"],
-                "args": args,
-                "env": env,
-                "resourcesPerNode": resources,
+                "command": launch["command"],
+                "args": launch["args"],
+                "env": launch["env"],
+                "resourcesPerNode": launch["resources"],
             },
             "runtimePatches": [patch],
+        },
+    }
+
+
+def build_worker_jobset(run):
+    attempt = run["attempt_id"]
+    settings = run["settings"]
+    overrides = settings["node_resources"]
+    jobs = []
+    for rank, node in enumerate(run["nodes"]):
+        pod = worker_pod(attempt, [node])
+        pod["metadata"]["labels"]["ngds/rank"] = str(rank)
+        pod["spec"]["restartPolicy"] = "Never"
+
+        launch = worker_launch(run, {**settings, **overrides.get(node, {})})
+        launch["args"] = [
+            "--nnodes",
+            str(len(run["nodes"])),
+            "--nproc-per-node",
+            "1",
+            "--node-rank",
+            str(rank),
+            "--master-addr",
+            f"{attempt}-rank-0-0-0.{attempt}",
+            "--master-port",
+            "29500",
+            *launch["args"],
+        ]
+        container = pod["spec"]["containers"][0]
+        container.update(launch)
+        container["ports"] = [{"containerPort": 29500, "protocol": "TCP"}]
+
+        jobs.append(
+            {
+                "name": f"rank-{rank}",
+                "groupName": "default",
+                "replicas": 1,
+                "template": {
+                    "spec": {
+                        "parallelism": 1,
+                        "completions": 1,
+                        "completionMode": "Indexed",
+                        "backoffLimit": 0,
+                        "template": pod,
+                    },
+                },
+            }
+        )
+    return {
+        "apiVersion": "jobset.x-k8s.io/v1alpha2",
+        "kind": "JobSet",
+        "metadata": {"name": attempt, "labels": {"ngds/run": attempt}},
+        "spec": {
+            "network": {"enableDNSHostnames": True, "publishNotReadyAddresses": True},
+            "successPolicy": {"operator": "All"},
+            "replicatedJobs": jobs,
         },
     }
