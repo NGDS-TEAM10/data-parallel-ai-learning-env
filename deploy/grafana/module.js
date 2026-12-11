@@ -872,6 +872,7 @@ System.register(
       const [busy, setBusy] = React.useState(false);
       const [error, setError] = React.useState("");
       const [loaded, setLoaded] = React.useState(false);
+      const [uploaded, setUploaded] = React.useState(null);
       const fileInput = React.useRef(null);
       const base = `${config.appSubUrl}/a/ngds-training-app`;
 
@@ -884,6 +885,7 @@ System.register(
             setFiles(result.files);
             setLoaded(true);
           }
+          if (action === "upload") setUploaded(result.upload);
           if (action === "download") {
             saveFile(
               payload.path.split("/").at(-1),
@@ -907,6 +909,7 @@ System.register(
       async function upload(event) {
         event.preventDefault();
         if (!file) return;
+        setUploaded(null);
         if (file.size > 256 * 1024) {
           setError("256 KiB 이하의 Python 파일을 선택하세요.");
           return;
@@ -1002,6 +1005,17 @@ System.register(
               null,
               error &&
                 h(Alert, { severity: "error", title: "파일 작업 실패" }, error),
+              uploaded &&
+                h(
+                  Alert,
+                  {
+                    severity: "success",
+                    title: `${uploaded.path} 업로드 완료`,
+                  },
+                  Object.entries(uploaded.imports).map(([oldPath, newPath]) =>
+                    h("div", { key: oldPath }, `${oldPath} → ${newPath}`),
+                  ),
+                ),
               h(
                 "form",
                 {

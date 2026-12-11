@@ -455,8 +455,9 @@ class Handler(BaseHTTPRequestHandler):
             for run in runs.runs.values()
         ):
             raise ValueError("Wait for the active run and its resources to finish")
+        result = {}
         if action == "upload":
-            write_source(data.get("name"), data.get("source"))
+            result["upload"] = write_source(data.get("name"), data.get("source"))
         elif action == "delete":
             remove_source(name)
         elif action == "restore":
@@ -464,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             raise ValueError("Unknown implementation action")
         runs.implementation_choices = discover_implementations()
-        return {"files": discover_implementation_files()}
+        return {**result, "files": discover_implementation_files()}
 
     def do_POST(self):
         runs = self.server.runs

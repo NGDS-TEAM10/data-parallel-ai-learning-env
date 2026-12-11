@@ -87,11 +87,33 @@ def load_implementation(spec, base_class):
     return implementation()
 
 
+def declared_implementations(statements, module):
+    implementations = {"task": [], "calculator": []}
+    contracts = {"TrainingTask": "task", "AllocationCalculator": "calculator"}
+    bases = contracts.copy()
+    for statement in statements:
+        if isinstance(statement, ast.ImportFrom):
+            for imported in statement.names:
+                if imported.asname and imported.name in contracts:
+                    bases[imported.asname] = contracts[imported.name]
+        if not isinstance(statement, ast.ClassDef):
+            continue
+        for base in statement.bases:
+            name = (
+                base.id if isinstance(base, ast.Name) else getattr(base, "attr", None)
+            )
+            if kind := bases.get(name):
+                bases[statement.name] = kind
+                if not statement.name.startswith("_"):
+                    implementations[kind].append(f"{module}:{statement.name}")
+                break
+    return implementations
+
+
 def discover_implementation_files():
     root = Path(os.environ["NGDS_IMPLEMENTATIONS_DIR"]).resolve()
     archive = root / ".removed"
     files = []
-    contracts = {"TrainingTask": "task", "AllocationCalculator": "calculator"}
     for directory in (root, archive):
         for path in directory.rglob("*.py"):
             relative = path.relative_to(directory)
@@ -109,28 +131,7 @@ def discover_implementation_files():
                     statements = ast.parse(path.read_bytes(), filename=str(path)).body
                 except (OSError, SyntaxError, ValueError):
                     statements = []
-                bases = contracts.copy()
-                module = ".".join(parts)
-                for statement in statements:
-                    if isinstance(statement, ast.ImportFrom):
-                        for imported in statement.names:
-                            if imported.asname and imported.name in contracts:
-                                bases[imported.asname] = contracts[imported.name]
-                    if not isinstance(statement, ast.ClassDef):
-                        continue
-                    for base in statement.bases:
-                        name = (
-                            base.id
-                            if isinstance(base, ast.Name)
-                            else getattr(base, "attr", None)
-                        )
-                        if kind := bases.get(name):
-                            bases[statement.name] = kind
-                            if not statement.name.startswith("_"):
-                                implementations[kind].append(
-                                    f"{module}:{statement.name}"
-                                )
-                            break
+                implementations = declared_implementations(statements, ".".join(parts))
             if builtin and not any(implementations.values()):
                 continue
             files.append(

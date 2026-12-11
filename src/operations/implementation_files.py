@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
 
 from implementations import DEFAULT_IMPLEMENTATION_DIRS
+from operations.source_imports import inspect_upload
 
 
 MAX_SOURCE_BYTES = 256 * 1024
@@ -40,7 +41,9 @@ def seed_default_implementations():
     if installed.is_file():
         return
     bundled = Path(
-        os.getenv("NGDS_DEFAULT_IMPLEMENTATIONS_DIR", Path(__file__).resolve().parents[1])
+        os.getenv(
+            "NGDS_DEFAULT_IMPLEMENTATIONS_DIR", Path(__file__).resolve().parents[1]
+        )
     )
     for relative in DEFAULT_IMPLEMENTATION_DIRS:
         sources = sorted((bundled / relative).glob("*.py"))
@@ -80,7 +83,10 @@ def read_source(name):
 
 def remove_source(name):
     path = source_path(name)
-    if path.relative_to(implementation_root()).parent not in DEFAULT_IMPLEMENTATION_DIRS:
+    if (
+        path.relative_to(implementation_root()).parent
+        not in DEFAULT_IMPLEMENTATION_DIRS
+    ):
         path.unlink()
         return
     archived = archive_path(path)
@@ -129,13 +135,11 @@ def write_source(name, source):
     if len(content) > MAX_SOURCE_BYTES:
         raise ValueError("Python source is larger than 256 KiB")
     path = source_path(name)
-    try:
-        compile(source, name, "exec")
-    except SyntaxError as error:
-        raise ValueError(
-            f"Python syntax error on line {error.lineno}: {error.msg}"
-        ) from error
+    content, changes = inspect_upload(source, name, implementation_root())
+    if len(content) > MAX_SOURCE_BYTES:
+        raise ValueError("Python source is larger than 256 KiB")
     publish_source(path, content)
+    return {"path": name, "imports": changes}
 
 
 def publish_source(path, content):
