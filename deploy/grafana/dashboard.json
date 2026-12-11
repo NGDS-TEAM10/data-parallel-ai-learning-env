@@ -26,7 +26,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Rank별 배치 크기",
+      "title": "Rank별 로컬 배치 크기 (샘플/스텝)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -49,14 +49,25 @@
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
+          },
+          "legendFormat": "Rank {{rank}} 실제"
+        },
+        {
+          "expr": "ngds_iteration_planned_local_batch_size{run_id=~\"$run\"}",
+          "refId": "B",
+          "legendFormat": "Rank {{rank}} 계획",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
           }
         }
-      ]
+      ],
+      "description": "각 Rank가 한 학습 iteration에서 실제로 처리한 샘플 수."
     },
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Rank별 로컬 계산 시간",
+      "title": "Rank별 로컬 계산 시간 (초/스텝)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -81,12 +92,13 @@
             "uid": "prometheus"
           }
         }
-      ]
+      ],
+      "description": "한 학습 iteration의 데이터 준비, 순전파, 역전파와 옵티마이저 시간 합계."
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Rank별 그래디언트 동기화 시간",
+      "title": "Rank별 그래디언트 동기화 시간 (초/스텝)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -111,12 +123,13 @@
             "uid": "prometheus"
           }
         }
-      ]
+      ],
+      "description": "한 학습 iteration의 Rank 간 그래디언트 집계 및 대기 시간."
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Rank별 처리량",
+      "title": "Rank별 로컬 처리량 (샘플/초)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -141,12 +154,13 @@
             "uid": "prometheus"
           }
         }
-      ]
+      ],
+      "description": "한 학습 iteration에서 처리한 샘플 수를 로컬 계산 시간으로 나눈 값."
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Rank별 CUDA 피크 메모리",
+      "title": "Rank별 CUDA 할당 피크 (바이트/스텝)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -171,12 +185,13 @@
             "uid": "prometheus"
           }
         }
-      ]
+      ],
+      "description": "한 학습 iteration 중 PyTorch가 할당한 CUDA 메모리의 최댓값."
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "장치 GPU 사용률",
+      "title": "장치 GPU 사용률 (%)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -194,19 +209,21 @@
       },
       "targets": [
         {
-          "expr": "DCGM_FI_DEV_GPU_UTIL",
+          "expr": "ngds_device_gpu_utilization_percent or on(node_name,gpu_uuid) (DCGM_FI_DEV_GPU_UTIL >= 0 <= 100)",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "legendFormat": "{{node_name}}"
         }
-      ]
+      ],
+      "description": "Prometheus 수집 시점의 GPU 장치 사용률."
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "노드 CPU 사용률",
+      "title": "노드 CPU 사용률 (%)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -226,6 +243,258 @@
         {
           "expr": "1 - avg by (node_name) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m]))",
           "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "description": "최근 1분간 노드 CPU가 idle 이외 상태에 있었던 시간 비율."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "장치 GPU 메모리 사용량 (바이트)",
+      "description": "수집 시점의 장치 전체 사용량과 총량. Rank별 PyTorch 할당 피크와 별도 집계.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
+      "targets": [
+        {
+          "expr": "ngds_device_gpu_memory_used_bytes or on(node_name,gpu_uuid) (DCGM_FI_DEV_FB_USED * 1048576)",
+          "legendFormat": "{{node_name}} 사용",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "ngds_device_gpu_memory_total_bytes",
+          "legendFormat": "{{node_name}} 총량",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "학습 Pod CPU 사용량 (코어)",
+      "description": "cAdvisor의 최근 1분간 Pod CPU 사용량 평균.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by(namespace,pod) (rate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\"}[1m])) * on(namespace,pod) group_left(run_id,rank) label_replace(max by (namespace,pod_name,run_id,rank) (ngds_iteration_step{run_id=~\"$run\"}) >= bool 0,\"pod\",\"$1\",\"pod_name\",\"(.*)\")",
+          "legendFormat": "{{pod}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "학습 Pod 메모리 사용량 (바이트)",
+      "description": "cAdvisor의 수집 시점 Pod working set.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by(namespace,pod) (container_memory_working_set_bytes{container!=\"\",container!=\"POD\"}) * on(namespace,pod) group_left(run_id,rank) label_replace(max by (namespace,pod_name,run_id,rank) (ngds_iteration_step{run_id=~\"$run\"}) >= bool 0,\"pod\",\"$1\",\"pod_name\",\"(.*)\")",
+          "legendFormat": "{{pod}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "노드 메모리 사용률 (%)",
+      "description": "수집 시점의 노드 총 메모리 대비 가용하지 않은 메모리 비율.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        }
+      },
+      "targets": [
+        {
+          "expr": "avg by (node_name) (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "{{node_name}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "전체 iteration 시간 (초/스텝)",
+      "description": "데이터 준비부터 옵티마이저 업데이트까지의 시간. 그래디언트 동기화 포함.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "expr": "ngds_iteration_iteration_seconds{run_id=~\"$run\"}",
+          "legendFormat": "Rank {{rank}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "배분 결정 대기 (초/배분 요청)",
+      "description": "Worker가 배분을 요청한 경계에서 Coordinator 결정과 필요 시 적용 승인을 기다린 시간.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "expr": "ngds_allocation_wait_allocation_wait_seconds{run_id=~\"$run\"}",
+          "legendFormat": "{{pod_name}} · Rank {{rank}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Epoch 계산·경계 대기 (초/Epoch)",
+      "description": "Epoch별 로컬 계산 누계, iteration 시간 합계, 배분 경계 대기.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "expr": "ngds_epoch_local_work_seconds_sum{run_id=~\"$run\"}",
+          "legendFormat": "Rank {{rank}} 로컬 계산",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "ngds_epoch_iteration_seconds_sum{run_id=~\"$run\"}",
+          "legendFormat": "Rank {{rank}} iteration",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "ngds_epoch_wait_wait_seconds{run_id=~\"$run\"}",
+          "legendFormat": "Rank {{rank}} 경계 대기",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

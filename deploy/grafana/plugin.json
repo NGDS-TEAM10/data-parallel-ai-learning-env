@@ -5,12 +5,20 @@
   "autoEnabled": true,
   "info": {
     "description": "분산 학습 작업 실행 및 결과 조회",
-    "author": { "name": "NGDS Team 10" },
-    "logos": { "small": "icon.svg", "large": "icon.svg" },
+    "author": {
+      "name": "NGDS Team 10"
+    },
+    "logos": {
+      "small": "icon.svg",
+      "large": "icon.svg"
+    },
     "screenshots": [],
     "version": "1.0.0"
   },
-  "dependencies": { "grafanaDependency": ">=12.1.0", "plugins": [] },
+  "dependencies": {
+    "grafanaDependency": ">=12.1.0",
+    "plugins": []
+  },
   "includes": [
     {
       "type": "page",
@@ -19,10 +27,27 @@
       "role": "Viewer",
       "addToNav": true,
       "defaultNav": true
+    },
+    {
+      "type": "page",
+      "name": "Task·Calculator 파일",
+      "path": "/a/ngds-training-app/implementations",
+      "role": "Admin",
+      "addToNav": true
     }
   ],
   "routes": [
-    { "path": "read/*", "url": "http://operations:8080", "method": "GET", "reqSignedIn": true },
-    { "path": "manage/*", "url": "http://operations:8080", "method": "POST", "reqRole": "Admin" }
+    {
+      "path": "read/*",
+      "url": "http://operations:8080",
+      "method": "GET",
+      "reqSignedIn": true
+    },
+    {
+      "path": "manage/*",
+      "url": "http://operations:8080",
+      "method": "POST",
+      "reqRole": "Admin"
+    }
   ]
 }

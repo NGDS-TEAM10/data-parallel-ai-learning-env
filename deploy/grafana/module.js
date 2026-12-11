@@ -110,6 +110,475 @@ System.register(
       );
     }
 
+    const stages = [
+      "Coordinator 준비",
+      "Worker 배치",
+      "rank 등록·준비",
+      "학습",
+      "결과 집계",
+    ];
+    const stageInfo = {
+      coordinator: [0, "Coordinator 준비 중"],
+      worker_creation: [1, "Worker 생성 대기 중"],
+      scheduling: [1, "Worker 배치 대기 중"],
+      worker_startup: [1, "Worker 시작 중"],
+      registration: [2, "rank 등록 대기 중"],
+      preparing: [2, "학습 준비 중"],
+      training: [3, "학습 중"],
+      finishing: [4, "결과 집계 중"],
+    };
+    const podPhase = {
+      Pending: "대기 중",
+      Running: "실행 중",
+      Succeeded: "완료",
+      Failed: "실패",
+      Unknown: "확인 필요",
+    };
+    const issueTitle = {
+      Unschedulable: "Worker 배치 불가",
+      FailedScheduling: "Worker 배치 불가",
+      InsufficientResources: "Worker 자원 부족",
+      ErrImagePull: "Worker 이미지 다운로드 실패",
+      ImagePullBackOff: "Worker 이미지 다시 받는 중",
+      FailedMount: "Worker 저장소 연결 실패",
+      CrashLoopBackOff: "Worker 반복 종료",
+      JobCreationFailed: "Worker Job 생성 실패",
+    };
+
+    function runLabel(run) {
+      if (!["starting", "waiting", "running"].includes(run.status)) {
+        const label = runStatus[run.status] ?? run.status;
+        return run.cleanup_pending ? `${label} · 정리 중` : label;
+      }
+      const issue = run.progress?.issues?.[0];
+      return issue
+        ? (issueTitle[issue.reason] ?? "실행 중 오류 감지")
+        : (stageInfo[run.progress?.phase]?.[1] ?? runStatus[run.status]);
+    }
+
+    function schedulingExplanation(issue) {
+      if (!["Unschedulable", "FailedScheduling"].includes(issue.reason))
+        return null;
+      const resources = [];
+      if (issue.message.includes("Insufficient cpu")) resources.push("CPU");
+      if (issue.message.includes("Insufficient memory"))
+        resources.push("메모리");
+      return resources.length
+        ? `선택한 노드에 요청한 ${resources.join("와 ")}를 할당할 여유가 없어요.`
+        : null;
+    }
+
+    function WorkerStatusTable({ workers, registered, statusLabel }) {
+      const h = React.createElement;
+      return (
+        workers.length > 0 &&
+        h(
+          "div",
+          { style: { overflowX: "auto" } },
+          h(
+            "table",
+            {
+              "aria-label": `Worker ${statusLabel}`,
+              style: { width: "100%", borderCollapse: "collapse" },
+            },
+            h(
+              "thead",
+              null,
+              h(
+                "tr",
+                null,
+                ...["Worker", "배치 노드", statusLabel, "rank 등록"].map(
+                  (label) =>
+                    h(
+                      "th",
+                      {
+                        key: label,
+                        scope: "col",
+                        style: { textAlign: "left", padding: "6px 8px" },
+                      },
+                      label,
+                    ),
+                ),
+              ),
+            ),
+            h(
+              "tbody",
+              null,
+              ...workers.map((worker) =>
+                h(
+                  "tr",
+                  {
+                    key: worker.name,
+                    style: { borderTop: line },
+                  },
+                  h(
+                    "th",
+                    {
+                      scope: "row",
+                      style: { textAlign: "left", padding: "6px 8px" },
+                    },
+                    worker.rank === null ? worker.name : `Rank ${worker.rank}`,
+                  ),
+                  h(
+                    "td",
+                    { style: { padding: "6px 8px" } },
+                    worker.node ?? "미배치",
+                  ),
+                  h(
+                    "td",
+                    { style: { padding: "6px 8px" } },
+                    worker.issue
+                      ? (issueTitle[worker.issue.reason] ?? worker.issue.reason)
+                      : (podPhase[worker.phase] ?? worker.phase),
+                  ),
+                  h(
+                    "td",
+                    { style: { padding: "6px 8px" } },
+                    registered.includes(worker.rank) ? "등록됨" : "대기",
+                  ),
+                ),
+              ),
+            ),
+          ),
+        )
+      );
+    }
+
+    const historyTime = new Intl.DateTimeFormat("ko-KR", {
+      dateStyle: "medium",
+      timeStyle: "medium",
+    });
+
+    function StageSnapshot({ snapshot, worldSize }) {
+      const h = React.createElement;
+      return h(
+        React.Fragment,
+        null,
+        h(
+          "p",
+          { style: { margin: "6px 0" } },
+          `${runStatus[snapshot.status] ?? snapshot.status} · rank 등록 ${snapshot.registered.length}/${worldSize}`,
+        ),
+        snapshot.issues.length > 0 &&
+          h(
+            "ul",
+            { style: { paddingLeft: 20 } },
+            ...snapshot.issues.map((issue) =>
+              h(
+                "li",
+                {
+                  key: `${issue.reason}:${issue.message}`,
+                  style: { overflowWrap: "anywhere" },
+                },
+                issueTitle[issue.reason] ?? issue.reason,
+                " · ",
+                issue.message,
+              ),
+            ),
+          ),
+        snapshot.detail &&
+          h("p", { style: { overflowWrap: "anywhere" } }, snapshot.detail),
+        snapshot.observation_error &&
+          h(
+            "p",
+            { style: { overflowWrap: "anywhere" } },
+            snapshot.observation_error,
+          ),
+        h(WorkerStatusTable, {
+          workers: snapshot.workers,
+          registered: snapshot.registered,
+          statusLabel: "관측 당시 상태",
+        }),
+      );
+    }
+
+    function StageHistory({ run, stage, panelId }) {
+      const h = React.createElement;
+      const [attemptId, setAttemptId] = React.useState(null);
+      const attempts = run.attempts ?? [];
+      const attempt =
+        attempts.find((item) => item.id === (attemptId ?? run.attempt_id)) ??
+        attempts.at(-1);
+      const entries = Object.entries(attempt?.progress_history ?? {})
+        .filter(([phase]) => stageInfo[phase]?.[0] === stage)
+        .sort(([, a], [, b]) => a.first_observed_at - b.first_observed_at);
+      const titleId = `${panelId}-title`;
+      return h(
+        "section",
+        {
+          id: panelId,
+          "aria-labelledby": titleId,
+          style: { ...panel, marginBottom: 12 },
+        },
+        h(
+          "h4",
+          { id: titleId, style: { margin: "0 0 10px" } },
+          `${stages[stage]} 기록`,
+        ),
+        attempts.length > 1 &&
+          h(
+            Field,
+            { label: "실행 시도", noMargin: true },
+            h(Select, {
+              inputId: `${panelId}-attempt`,
+              options: attempts.map((item, index) => ({
+                value: item.id,
+                label: `시도 ${index + 1}`,
+              })),
+              value: attempt?.id,
+              onChange: ({ value }) => setAttemptId(value),
+            }),
+          ),
+        entries.length === 0 &&
+          h(
+            "p",
+            { style: { ...hint, margin: "8px 0 0" } },
+            "이 시도의 해당 단계에 저장된 관측 정보가 없어요.",
+          ),
+        ...entries.map(([phase, entry]) =>
+          h(
+            "div",
+            {
+              key: phase,
+              style: { borderTop: line, paddingTop: 8, marginTop: 10 },
+            },
+            h("strong", null, stageInfo[phase][1]),
+            h(
+              "p",
+              { style: { ...hint, margin: "4px 0 0" } },
+              `첫 관측 ${historyTime.format(entry.first_observed_at * 1000)}`,
+              entry.last_observed_at &&
+                ` · 마지막 변경 ${historyTime.format(entry.last_observed_at * 1000)}`,
+            ),
+            h(StageSnapshot, {
+              snapshot: entry.last ?? entry.first,
+              worldSize: attempt.world_size,
+            }),
+            entry.last &&
+              h(
+                "details",
+                { style: { marginTop: 10 } },
+                h("summary", { style: { cursor: "pointer" } }, "첫 관측 상태"),
+                h(StageSnapshot, {
+                  snapshot: entry.first,
+                  worldSize: attempt.world_size,
+                }),
+              ),
+          ),
+        ),
+      );
+    }
+
+    function RunSettings({ run }) {
+      const h = React.createElement;
+      const entries = [
+        ["Task", run.task ?? run.settings?.task ?? "—"],
+        ["Epoch", measure(run.epochs ?? run.settings?.epochs)],
+        [
+          "글로벌 배치 크기",
+          measure(run.global_batch_size ?? run.settings?.global_batch_size),
+        ],
+        [
+          "중간 체크포인트 저장",
+          run.settings?.checkpoint_enabled === false ? "꺼짐" : "켜짐",
+        ],
+      ];
+
+      return h(
+        "details",
+        { style: panel },
+        h("summary", { style: { cursor: "pointer" } }, "세부 설정"),
+        h(
+          "dl",
+          { style: { ...grid, margin: "12px 0 0" } },
+          ...entries.map(([label, value]) =>
+            h(
+              "div",
+              { key: label },
+              h("dt", { style: hint }, label),
+              h(
+                "dd",
+                { style: { margin: "4px 0 0", overflowWrap: "anywhere" } },
+                value,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    function RunProgress({ run }) {
+      const h = React.createElement;
+      const theme = useTheme2();
+      const [selectedStage, setSelectedStage] = React.useState(null);
+      const panelId = `stage-history-${run.id}`;
+      const {
+        phase,
+        workers = [],
+        issues = [],
+        observation_error: observationError,
+      } = run.progress ?? {};
+      const finished = run.status === "complete";
+      const activeStage =
+        stageInfo[phase]?.[0] ??
+        (run.status === "starting" || run.status === "waiting"
+          ? 0
+          : run.status === "running"
+            ? 3
+            : null);
+      const interrupted = ["failed", "stopped", "stopping"].includes(
+        run.status,
+      );
+      const headingId = `progress-${run.id}`;
+      const training = run.training_progress;
+      const totalSteps = training?.total_steps
+        ? ` / ${measure(training.total_steps)}`
+        : "";
+      const trainingStatus = training
+        ? `Epoch ${measure(training.epoch)} / ${measure(run.epochs)} · ${measure(training.completed_steps)}${totalSteps} 스텝`
+        : "학습 진행 정보 수집 중";
+      return h(
+        "section",
+        { "aria-labelledby": headingId, style: { margin: "16px 0" } },
+        h(
+          "h3",
+          { id: headingId, style: { fontSize: "1rem", margin: "0 0 8px" } },
+          "실행 과정",
+        ),
+        run.status === "running" &&
+          h(
+            "p",
+            { style: { ...hint, margin: "0 0 12px" } },
+            trainingStatus,
+            training?.remaining_seconds > 0 &&
+              ` · 예상 남은 학습 시간 약 ${duration(training.remaining_seconds)}`,
+            training?.remaining_seconds === 0 && " · 평가 및 결과 저장 중",
+          ),
+        (finished || activeStage !== null) &&
+          h(
+            "ol",
+            {
+              style: {
+                ...columns(130),
+                listStyle: "none",
+                margin: "0 0 12px",
+                padding: 0,
+                gap: 8,
+              },
+            },
+            ...stages.map((label, index) => {
+              const completed = finished || index < activeStage;
+              const current = !finished && index === activeStage;
+              const status = completed
+                ? "완료"
+                : current
+                  ? runLabel(run)
+                  : "대기";
+              const color = completed
+                ? theme.colors.success.border
+                : current
+                  ? issues.length || interrupted
+                    ? theme.colors.warning.border
+                    : theme.colors.primary.border
+                  : theme.colors.border.weak;
+              const selectionColor =
+                selectedStage === index
+                  ? theme.colors.primary.border
+                  : theme.colors.border.weak;
+              return h(
+                "li",
+                {
+                  key: label,
+                  "aria-current": current ? "step" : undefined,
+                  style: { minWidth: 0 },
+                },
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-label": `${label} 기록`,
+                    "aria-expanded": selectedStage === index,
+                    "aria-controls":
+                      selectedStage === index ? panelId : undefined,
+                    onClick: () =>
+                      setSelectedStage(selectedStage === index ? null : index),
+                    style: {
+                      display: "block",
+                      width: "100%",
+                      boxSizing: "border-box",
+                      color: "inherit",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      padding: "10px 10px 8px",
+                      border: `1px solid ${selectionColor}`,
+                      boxShadow: `inset 0 3px 0 ${color}`,
+                      background: theme.colors.background.secondary,
+                    },
+                  },
+                  h("strong", null, label),
+                  h("span", { style: { ...hint, display: "block" } }, status),
+                ),
+              );
+            }),
+          ),
+        selectedStage === null
+          ? h(
+              React.Fragment,
+              null,
+              ...issues.map((issue) => {
+                const explanation = schedulingExplanation(issue);
+                return h(
+                  Alert,
+                  {
+                    key: `${issue.reason}:${issue.message}`,
+                    severity: run.status === "failed" ? "error" : "warning",
+                    title: issueTitle[issue.reason] ?? issue.reason,
+                  },
+                  explanation && h("div", null, explanation),
+                  h(
+                    "div",
+                    { style: { overflowWrap: "anywhere" } },
+                    issue.message,
+                  ),
+                );
+              }),
+              run.detail &&
+                h(
+                  Alert,
+                  {
+                    severity: run.status === "failed" ? "error" : "warning",
+                    title:
+                      run.status === "failed" ? "실행 실패" : "실행 메시지",
+                  },
+                  run.detail,
+                ),
+              observationError &&
+                h(
+                  Alert,
+                  {
+                    severity: "warning",
+                    title: "Kubernetes 상태 조회 실패",
+                  },
+                  observationError,
+                ),
+              h(WorkerStatusTable, {
+                workers,
+                registered: run.registered,
+                statusLabel: active.has(run.status)
+                  ? "현재 상태"
+                  : "마지막 관측 상태",
+              }),
+            )
+          : h(StageHistory, { run, stage: selectedStage, panelId }),
+        run.cleanup_pending &&
+          h(
+            Alert,
+            { severity: "info", title: "실행 리소스 정리 중" },
+            "이전 Worker와 Coordinator가 종료되면 새 학습을 시작할 수 있어요.",
+          ),
+      );
+    }
+
     function BenchmarkResults({ run }) {
       const h = React.createElement;
       const benchmark = run.benchmark;
@@ -273,13 +742,356 @@ System.register(
           body: JSON.stringify(payload),
         },
       );
-      const data = await response.json();
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
         throw new Error(
           data.error || data.message || `HTTP ${response.status}`,
         );
       }
-      return data;
+      return response.json();
+    }
+
+    function saveFile(name, source, contentType) {
+      const url = URL.createObjectURL(
+        new Blob([source], { type: contentType }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function ImplementationFile({ file, specs, busy, manage }) {
+      const h = React.createElement;
+      const names = specs.map((spec) => spec.split(":").at(-1));
+      const remove = () => {
+        const prompt = file.builtin
+          ? `${file.path}을 학습 선택 목록에서 제거할까요?`
+          : `${file.path} 파일을 삭제할까요?`;
+        if (window.confirm(prompt)) manage("delete", { path: file.path });
+      };
+
+      return h(
+        "li",
+        {
+          style: {
+            ...panel,
+            padding: 16,
+            display: "grid",
+            gap: 12,
+            minWidth: 0,
+          },
+        },
+        h(
+          "div",
+          { style: { display: "grid", gap: 4, minWidth: 0 } },
+          h(
+            "strong",
+            { style: { fontSize: "1rem", overflowWrap: "anywhere" } },
+            names.join(", ") || file.path.split("/").at(-1),
+          ),
+          h(
+            "code",
+            { style: { ...hint, overflowWrap: "anywhere" } },
+            file.path,
+          ),
+        ),
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+            },
+          },
+          h(
+            "span",
+            { style: { ...hint, marginRight: "auto" } },
+            file.builtin ? "기본 제공" : "업로드",
+          ),
+          h(
+            Button,
+            {
+              size: "sm",
+              variant: "secondary",
+              disabled: busy,
+              onClick: () => manage("download", { path: file.path }),
+            },
+            "다운로드",
+          ),
+          h(
+            Button,
+            {
+              size: "sm",
+              variant: file.removed ? "secondary" : "destructive",
+              disabled: busy,
+              onClick: file.removed
+                ? () => manage("restore", { path: file.path })
+                : remove,
+            },
+            file.removed ? "복원" : file.builtin ? "제거" : "삭제",
+          ),
+        ),
+      );
+    }
+
+    function Implementations() {
+      const h = React.createElement;
+      const [files, setFiles] = React.useState([]);
+      const [file, setFile] = React.useState(null);
+      const [busy, setBusy] = React.useState(false);
+      const [error, setError] = React.useState("");
+      const [loaded, setLoaded] = React.useState(false);
+      const fileInput = React.useRef(null);
+      const base = `${config.appSubUrl}/a/ngds-training-app`;
+
+      async function manage(action, payload) {
+        setBusy(true);
+        setError("");
+        try {
+          const result = await request(`/implementations/${action}`, payload);
+          if (result.files) {
+            setFiles(result.files);
+            setLoaded(true);
+          }
+          if (action === "download") {
+            saveFile(
+              payload.path.split("/").at(-1),
+              result.source,
+              "text/x-python",
+            );
+          }
+          return true;
+        } catch (failure) {
+          setError(failure.message);
+          return false;
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      React.useEffect(() => {
+        if (config.bootData.user.orgRole === "Admin") manage("list", {});
+      }, []);
+
+      async function upload(event) {
+        event.preventDefault();
+        if (!file) return;
+        if (file.size > 256 * 1024) {
+          setError("256 KiB 이하의 Python 파일을 선택하세요.");
+          return;
+        }
+        const form = event.currentTarget;
+        let source;
+        try {
+          source = new TextDecoder("utf-8", { fatal: true }).decode(
+            await file.arrayBuffer(),
+          );
+        } catch {
+          setError("UTF-8 Python 파일을 선택하세요.");
+          return;
+        }
+        if (await manage("upload", { name: file.name, source })) {
+          form.reset();
+          setFile(null);
+        }
+      }
+
+      const activeFiles = files.filter((entry) => !entry.removed);
+      const removedFiles = files.filter((entry) => entry.removed);
+      const listStyle = {
+        listStyle: "none",
+        display: "grid",
+        gap: 10,
+        padding: 0,
+        margin: 0,
+      };
+      const groups = [
+        {
+          key: "task",
+          title: "Training Task",
+          entries: activeFiles.filter(
+            (entry) => entry.implementations.task.length,
+          ),
+        },
+        {
+          key: "calculator",
+          title: "Calculator",
+          entries: activeFiles.filter(
+            (entry) => entry.implementations.calculator.length,
+          ),
+        },
+        {
+          key: "support",
+          title: "보조 파일",
+          entries: activeFiles.filter(
+            (entry) =>
+              !entry.implementations.task.length &&
+              !entry.implementations.calculator.length,
+          ),
+        },
+      ];
+      const rows = (entries, kind) =>
+        h(
+          "ul",
+          { style: listStyle },
+          ...entries.map((entry) =>
+            h(ImplementationFile, {
+              key: entry.path,
+              file: entry,
+              specs: kind
+                ? (entry.implementations[kind] ?? [])
+                : Object.values(entry.implementations).flat(),
+              busy,
+              manage,
+            }),
+          ),
+        );
+
+      return h(
+        "main",
+        {
+          style: {
+            width: "100%",
+            maxWidth: 1280,
+            boxSizing: "border-box",
+            padding: "24px clamp(16px, 4vw, 48px) 48px",
+            margin: "0 auto",
+          },
+        },
+        h(
+          "header",
+          {
+            style: {
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              flexWrap: "wrap",
+              gap: 16,
+              marginBottom: 24,
+            },
+          },
+          h("h1", { style: { margin: 0 } }, "Task·Calculator 파일"),
+          h(LinkButton, { href: base, variant: "secondary" }, "학습 실행"),
+        ),
+        config.bootData.user.orgRole !== "Admin"
+          ? h(Alert, { severity: "warning", title: "관리자 권한이 필요해요" })
+          : h(
+              React.Fragment,
+              null,
+              error &&
+                h(Alert, { severity: "error", title: "파일 작업 실패" }, error),
+              h(
+                "form",
+                {
+                  onSubmit: upload,
+                  style: { ...panel, padding: 20, marginBottom: 28 },
+                },
+                h(
+                  "h2",
+                  { style: { fontSize: "1rem", margin: "0 0 16px" } },
+                  "구현 파일 업로드",
+                ),
+                h(
+                  "div",
+                  {
+                    style: {
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: 12,
+                    },
+                  },
+                  h("input", {
+                    id: "ngds-source-file",
+                    ref: fileInput,
+                    type: "file",
+                    accept: ".py,text/x-python",
+                    hidden: true,
+                    disabled: busy,
+                    onChange: (event) =>
+                      setFile(event.currentTarget.files?.[0] ?? null),
+                  }),
+                  h(
+                    Button,
+                    {
+                      id: "ngds-select-source",
+                      type: "button",
+                      variant: "secondary",
+                      disabled: busy,
+                      onClick: () => fileInput.current.click(),
+                    },
+                    "파일 선택",
+                  ),
+                  h(
+                    "span",
+                    {
+                      style: {
+                        ...hint,
+                        marginRight: "auto",
+                        overflowWrap: "anywhere",
+                      },
+                      role: "status",
+                    },
+                    file?.name ?? "선택한 파일 없음",
+                  ),
+                  h(
+                    Button,
+                    { type: "submit", disabled: busy || !file },
+                    "업로드",
+                  ),
+                ),
+              ),
+              !loaded &&
+                !error &&
+                h("p", { role: "status" }, "목록을 불러오는 중"),
+              loaded &&
+                h(
+                  "div",
+                  { style: columns(365) },
+                  ...groups
+                    .filter(
+                      (group) =>
+                        group.key !== "support" || group.entries.length,
+                    )
+                    .map(({ key, title, entries }) =>
+                      h(
+                        "section",
+                        { key, "aria-labelledby": `ngds-library-${key}` },
+                        h(
+                          "h2",
+                          {
+                            id: `ngds-library-${key}`,
+                            style: { fontSize: "1.2rem", margin: "0 0 12px" },
+                          },
+                          title,
+                        ),
+                        entries.length
+                          ? rows(entries, key)
+                          : h(
+                              "p",
+                              { style: hint },
+                              "등록된 구현 파일이 없어요.",
+                            ),
+                      ),
+                    ),
+                ),
+              removedFiles.length > 0 &&
+                h(
+                  "details",
+                  { style: { ...panel, marginTop: 24 } },
+                  h(
+                    "summary",
+                    { style: { cursor: "pointer", marginBottom: 12 } },
+                    `제거된 기본 구현 (${removedFiles.length})`,
+                  ),
+                  rows(removedFiles),
+                ),
+            ),
+      );
     }
 
     const defaults = {
@@ -295,14 +1107,19 @@ System.register(
 
     function ImplementationSelect({ kind, label, options, disabled }) {
       const h = React.createElement;
-      const [selection, setSelection] = React.useState(defaults[kind]);
+      const [selected, setSelected] = React.useState(null);
+      const preferred = options.includes(defaults[kind])
+        ? defaults[kind]
+        : (options[0] ?? custom);
+      const selection =
+        selected === custom || options.includes(selected)
+          ? selected
+          : preferred;
       const id = `ngds-${kind}`;
-      const choices = [...new Set([defaults[kind], ...options])].map(
-        (value) => {
-          const [description, label] = value.split(":");
-          return { value, label, description };
-        },
-      );
+      const choices = options.map((value) => {
+        const [description, label] = value.split(":");
+        return { value, label, description };
+      });
       choices.push({ value: custom, label: "직접 입력" });
 
       return h(
@@ -316,7 +1133,7 @@ System.register(
             options: choices,
             value: selection,
             disabled,
-            onChange: ({ value }) => setSelection(value),
+            onChange: ({ value }) => setSelected(value),
           }),
         ),
         selection === custom
@@ -341,21 +1158,56 @@ System.register(
       );
     }
 
+    const workerResourceFields = [
+      {
+        key: "worker_cpu_cores",
+        label: "CPU 코어",
+        defaultValue: 1,
+        input: { min: 0.001, step: 0.001 },
+      },
+      {
+        key: "worker_memory_mib",
+        label: "메모리 (MiB)",
+        defaultValue: 1024,
+        input: { step: 1 },
+      },
+      {
+        key: "worker_threads",
+        label: "PyTorch 스레드",
+        defaultValue: 1,
+        input: { step: 1, max: 2147483647 },
+      },
+    ];
+
+    function nodeResourceName(node, key) {
+      return `${node}:${key}`;
+    }
+
+    function workerResourceSummary(settings = {}) {
+      const [cpu, memory, threads] = workerResourceFields.map(
+        ({ key, defaultValue }) => settings[key] ?? defaultValue,
+      );
+      return `CPU ${cpu}코어 · 메모리 ${memory}MiB · PyTorch ${threads}스레드`;
+    }
+
     function Training() {
       const h = React.createElement;
       const theme = useTheme2();
       const [data, setData] = React.useState(null);
+      const [readError, setReadError] = React.useState("");
       const [error, setError] = React.useState("");
       const [pending, setPending] = React.useState(false);
       const [device, setDevice] = React.useState("cpu");
+      const [checkpointEnabled, setCheckpointEnabled] = React.useState(true);
       const [nodes, setNodes] = React.useState([]);
       const canManage = config.bootData.user.orgRole === "Admin";
 
       async function refresh() {
         try {
           setData(await request("/runs"));
+          setReadError("");
         } catch (failure) {
-          setError(failure.message);
+          setReadError(failure.message);
         }
       }
 
@@ -381,8 +1233,15 @@ System.register(
       function submit(event) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        const cpu = form.get("worker_cpu_cores");
-        const memory = form.get("worker_memory_mib");
+        const nodeResources = {};
+        for (const node of nodes) {
+          const overrides = {};
+          for (const { key } of workerResourceFields) {
+            const value = form.get(nodeResourceName(node, key));
+            if (value !== null && value !== "") overrides[key] = Number(value);
+          }
+          if (Object.keys(overrides).length) nodeResources[node] = overrides;
+        }
         change("/runs", {
           task: form.get("task").trim(),
           calculator: form.get("calculator").trim(),
@@ -390,9 +1249,10 @@ System.register(
           nodes,
           epochs: Number(form.get("epochs")),
           global_batch_size: Number(form.get("batch")),
-          worker_cpu_cores: cpu === "" ? null : Number(cpu),
-          worker_memory_mib: memory === "" ? null : Number(memory),
-          worker_threads: Number(form.get("worker_threads")),
+          checkpoint_enabled: checkpointEnabled,
+          ...(Object.keys(nodeResources).length
+            ? { node_resources: nodeResources }
+            : {}),
         });
       }
 
@@ -400,11 +1260,11 @@ System.register(
         return h(
           "main",
           { style: { padding: 24 } },
-          error
+          readError
             ? h(
                 Alert,
                 { severity: "error", title: "학습 상태 조회 실패" },
-                error,
+                readError,
               )
             : h("p", { role: "status" }, "불러오는 중"),
         );
@@ -412,9 +1272,11 @@ System.register(
 
       const nodeMap = new Map(data.nodes.map((node) => [node.name, node]));
       const group = nodes.length ? nodeMap.get(nodes[0])?.gpu_group : null;
+      const cleanupPending = data.runs.some((run) => run.cleanup_pending);
       const blocked =
         pending ||
-        data.runs.some((run) => active.has(run.status) || run.cleanup_pending);
+        cleanupPending ||
+        data.runs.some((run) => active.has(run.status));
       const surface = {
         border: `1px solid ${theme.colors.border.weak}`,
         borderRadius: theme.shape.radius.default,
@@ -448,6 +1310,10 @@ System.register(
           "form",
           {
             onSubmit: submit,
+            onInvalidCapture: (event) => {
+              const settings = event.target.closest("details");
+              if (settings) settings.open = true;
+            },
             style: { display: "grid", gap: 16, marginBottom: 32 },
           },
           h(
@@ -501,40 +1367,17 @@ System.register(
                 required: true,
               }),
             ),
-          ),
-          h(
-            "section",
-            { style: surface, "aria-labelledby": "ngds-worker-resources" },
-            h(
-              "h2",
-              { style: sectionTitle, id: "ngds-worker-resources" },
-              "Worker당 자원",
-            ),
             h(
               "div",
-              { style: columns(170) },
-              numberField("CPU 코어", "worker_cpu_cores", {
-                min: 0.001,
-                step: 0.001,
-                placeholder: "기본 1",
+              { style: { marginTop: 16 } },
+              h(Checkbox, {
+                label: "중간 체크포인트 저장",
+                description: "끄면 재시도 시 처음부터 학습해요.",
+                value: checkpointEnabled,
+                disabled: blocked,
+                onChange: (event) =>
+                  setCheckpointEnabled(event.currentTarget.checked),
               }),
-              numberField("메모리 (MiB)", "worker_memory_mib", {
-                placeholder: "기본 1024",
-              }),
-              numberField("PyTorch 스레드", "worker_threads", {
-                defaultValue: 1,
-                required: true,
-              }),
-            ),
-            h(
-              "p",
-              {
-                style: {
-                  margin: "12px 0 0",
-                  color: theme.colors.text.secondary,
-                },
-              },
-              "CPU와 메모리를 지정하면 요청량과 상한에 같은 값을 적용해요.",
             ),
           ),
           h(
@@ -544,6 +1387,11 @@ System.register(
               "h2",
               { style: sectionTitle, id: "ngds-compute-nodes" },
               "컴퓨팅 노드",
+            ),
+            h(
+              "p",
+              { style: { ...hint, margin: "0 0 12px" } },
+              `Worker 기본값 · ${workerResourceSummary()}`,
             ),
             data.nodes.length > 0
               ? h(
@@ -581,6 +1429,46 @@ System.register(
                           );
                         },
                       }),
+                      nodes.includes(node.name) &&
+                        h(
+                          "details",
+                          {
+                            style: {
+                              borderTop: line,
+                              marginTop: 10,
+                              paddingTop: 8,
+                            },
+                          },
+                          h(
+                            "summary",
+                            {
+                              style: {
+                                cursor: "pointer",
+                                width: "fit-content",
+                              },
+                            },
+                            "자원 설정",
+                          ),
+                          h(
+                            "div",
+                            { style: { ...columns(130), marginTop: 12 } },
+                            ...workerResourceFields.map(
+                              ({ key, label, defaultValue, input }) =>
+                                h(
+                                  "div",
+                                  { key },
+                                  numberField(
+                                    label,
+                                    nodeResourceName(node.name, key),
+                                    {
+                                      ...input,
+                                      placeholder: String(defaultValue),
+                                    },
+                                  ),
+                                ),
+                            ),
+                          ),
+                        ),
                     ),
                   ),
                 )
@@ -612,9 +1500,11 @@ System.register(
             h(
               "span",
               { role: "status", style: hint },
-              nodes.length
-                ? `노드 ${nodes.length}대 선택`
-                : "컴퓨팅 노드를 선택하세요.",
+              cleanupPending
+                ? "이전 실행 리소스 정리 중"
+                : nodes.length
+                  ? `노드 ${nodes.length}대 선택`
+                  : "컴퓨팅 노드를 선택하세요.",
             ),
           ),
         );
@@ -622,6 +1512,7 @@ System.register(
       return h(
         "main",
         {
+          id: "ngds-training",
           style: {
             width: "100%",
             boxSizing: "border-box",
@@ -630,6 +1521,11 @@ System.register(
             margin: "0 auto",
           },
         },
+        h(
+          "style",
+          null,
+          "#ngds-training input[type=number] { box-sizing: border-box; }",
+        ),
         h(
           "header",
           {
@@ -643,6 +1539,15 @@ System.register(
             },
           },
           h("h1", { style: { margin: 0 } }, "NGDS 학습"),
+          canManage &&
+            h(
+              LinkButton,
+              {
+                variant: "secondary",
+                href: `${config.appSubUrl}/a/ngds-training-app/implementations`,
+              },
+              "Task·Calculator 파일",
+            ),
           h(
             LinkButton,
             {
@@ -653,14 +1558,20 @@ System.register(
             "학습 지표",
           ),
         ),
-        (error || data.cluster_error) &&
+        (readError || data.cluster_error) &&
+          h(
+            Alert,
+            { severity: "error", title: "학습 상태 조회 실패" },
+            readError || data.cluster_error,
+          ),
+        error &&
           h(
             Alert,
             {
               severity: "error",
               title: "학습 요청 오류",
             },
-            error || data.cluster_error,
+            error,
           ),
         form,
         h("h2", { style: sectionTitle }, "실행 기록"),
@@ -682,7 +1593,7 @@ System.register(
                   padding: "4px 0",
                 },
               },
-              h("strong", null, runStatus[run.status] ?? run.status),
+              h("strong", null, runLabel(run)),
               ` · ${run.calculator} · ${run.device === "cuda" ? "GPU" : "CPU"}`,
               h("span", { style: hint }, ` · ${run.id}`),
             ),
@@ -691,13 +1602,72 @@ System.register(
               null,
               `노드 ${run.nodes.join(", ")} · 등록 ${run.registered.length}/${run.nodes.length}`,
             ),
-            h(
-              "p",
-              null,
-              `Worker당 CPU ${run.settings?.worker_cpu_cores ?? "기본 1"}코어 · 메모리 ${run.settings?.worker_memory_mib ?? "기본 1024"}MiB · PyTorch ${run.settings?.worker_threads ?? 1}스레드`,
-            ),
-            run.detail && h("p", null, run.detail),
+            run.settings?.node_resources
+              ? h(
+                  "ul",
+                  { style: { paddingLeft: 20 } },
+                  ...run.nodes.map((node) =>
+                    h(
+                      "li",
+                      { key: node },
+                      `${node} · ${workerResourceSummary({
+                        ...run.settings,
+                        ...run.settings.node_resources[node],
+                      })}`,
+                    ),
+                  ),
+                )
+              : h("p", null, `Worker당 ${workerResourceSummary(run.settings)}`),
+            h(RunSettings, { run }),
+            h(RunProgress, { run }),
             h(BenchmarkResults, { run }),
+            h(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  gap: 8,
+                  flexWrap: "wrap",
+                  marginTop: 8,
+                },
+              },
+              h(
+                Button,
+                {
+                  variant: "secondary",
+                  size: "sm",
+                  type: "button",
+                  onClick: () =>
+                    saveFile(
+                      `${run.id}.json`,
+                      JSON.stringify(run, null, 2),
+                      "application/json",
+                    ),
+                },
+                "실행 기록 내보내기",
+              ),
+              canManage &&
+                !active.has(run.status) &&
+                !run.cleanup_pending &&
+                h(
+                  Button,
+                  {
+                    variant: "destructive",
+                    size: "sm",
+                    type: "button",
+                    disabled: pending,
+                    onClick: () => {
+                      if (
+                        window.confirm(
+                          `${run.id} 실행 기록과 결과 파일을 삭제할까요?`,
+                        )
+                      )
+                        change(`/runs/${run.id}/delete`, {});
+                    },
+                  },
+                  "실행 기록 삭제",
+                ),
+            ),
             canManage &&
               active.has(run.status) &&
               h(
@@ -752,7 +1722,13 @@ System.register(
         },
       ],
       execute() {
-        exports("plugin", new AppPlugin().setRootPage(Training));
+        const Root = () =>
+          React.createElement(
+            window.location.pathname.endsWith("/implementations")
+              ? Implementations
+              : Training,
+          );
+        exports("plugin", new AppPlugin().setRootPage(Root));
       },
     };
   },

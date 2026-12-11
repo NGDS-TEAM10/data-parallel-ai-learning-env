@@ -27,12 +27,12 @@ spec:
             httpGet: {path: /healthz, port: http}
           volumeMounts:
             - {name: runs, mountPath: /runs}
-            - {name: implementations, mountPath: /implementations, readOnly: true}
+            - {name: implementations, mountPath: /implementations}
       volumes:
         - name: runs
           persistentVolumeClaim: {claimName: runs}
         - name: implementations
-          persistentVolumeClaim: {claimName: implementations, readOnly: true}
+          persistentVolumeClaim: {claimName: implementations}
 ---
 apiVersion: v1
 kind: Service

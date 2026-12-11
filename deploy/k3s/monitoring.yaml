@@ -65,7 +65,7 @@ spec:
           ports:
             - {name: metrics, containerPort: 9100}
           volumeMounts:
-            - {name: host, mountPath: /host, readOnly: true, mountPropagation: HostToContainer}
+            - {name: host, mountPath: /host, readOnly: true}
       volumes:
         - name: host
           hostPath: {path: /, type: Directory}

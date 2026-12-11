@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ngds-gpu-exporter
+spec:
+  selector:
+    matchLabels: {app: ngds-gpu-exporter}
+  template:
+    metadata:
+      labels: {app: ngds-gpu-exporter}
+    spec:
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+      runtimeClassName: nvidia
+      automountServiceAccountToken: false
+      containers:
+        - name: metrics
+          image: ngds-gpu-exporter:install
+          command: [python, -m, observability.gpu_exporter]
+          env:
+            - {name: NVIDIA_VISIBLE_DEVICES, value: all}
+            - {name: NVIDIA_DRIVER_CAPABILITIES, value: utility}
+          ports:
+            - {name: metrics, containerPort: 9400}
+          readinessProbe:
+            httpGet: {path: /healthz, port: metrics}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}

@@ -82,9 +82,7 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
         cuda = device.type == "cuda"
         cuda_properties = torch.cuda.get_device_properties(device) if cuda else None
         if task is None:
-            from worker.tasks.mnist_task import MNISTTask
-
-            task = MNISTTask()
+            task = load_implementation("worker.tasks.mnist_task:MNISTTask", TrainingTask)
         if local_rank == 0:
             task.prepare_data(args.data_dir)
         if distributed:
@@ -225,7 +223,8 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
         step, version = (learning_step, 0)
         first_attempt_step = step
         history = ObservationBuffer(client.profile["requirements"])
-        if checkpoint_dir:
+        metric_dir = getattr(args, "metrics_dir", None)
+        if metric_dir is None and checkpoint_dir:
             checkpoint_path = Path(checkpoint_dir)
             root = (
                 checkpoint_path.parent.parent
@@ -233,6 +232,7 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                 else checkpoint_path.parent
             )
             metric_dir = root / "metrics" / run_id
+        if metric_dir is not None:
             if rank == 0:
                 metric_dir.mkdir(parents=True, exist_ok=True)
             if distributed:
@@ -274,6 +274,12 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
 
         if checkpoint_dir and (not resume_path):
             checkpoint(0, 0, resume_total)
+        steps_per_epoch = math.ceil(len(dataset) / sampler.global_batch_size)
+        total_steps = (
+            learning_step
+            + math.ceil((resume_total - resume_offset) / sampler.global_batch_size)
+            + (args.epochs - resume_epoch - 1) * steps_per_epoch
+        )
         training_started = perf_counter()
         for epoch, learning_epoch in enumerate(range(resume_epoch, args.epochs)):
             sampler.epoch = learning_epoch
@@ -468,6 +474,7 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                         {
                             **observation,
                             "global_step": learning_step,
+                            "total_steps": total_steps,
                             "allocation_wait_seconds": (
                                 allocation_wait_seconds if due else 0.0
                             ),
@@ -553,7 +560,7 @@ def main():
         "--task",
         metavar="MODULE:CLASS",
         default=os.getenv("TRAINING_TASK", "worker.tasks.mnist_task:MNISTTask"),
-        help="TrainingTask class from NGDS_IMPLEMENTATIONS_DIR or Python path (or set TRAINING_TASK)",
+        help="TrainingTask class from NGDS_IMPLEMENTATIONS_DIR (or set TRAINING_TASK)",
     )
     parser.add_argument("--threads", type=int)
     parser.add_argument("--epochs", type=int, default=5)
@@ -587,6 +594,7 @@ def main():
     parser.add_argument("--coordinator-attempts", type=int, default=3)
     parser.add_argument("--coordinator-retry-delay", type=float, default=0.05)
     parser.add_argument("--global-batch-size", type=int)
+    parser.add_argument("--metrics-dir", type=Path)
     parser.add_argument("--checkpoint-dir", type=Path)
     parser.add_argument("--checkpoint-every", type=int, default=10)
     parser.add_argument("--resume-from", type=Path)
