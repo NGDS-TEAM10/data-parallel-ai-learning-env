@@ -79,6 +79,7 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
     )
     publisher = None
     metric_file = None
+    record_evaluation_wait = os.getenv("NGDS_RECORD_EVALUATION_WAIT") == "1"
     pattern_load = None
     try:
         cuda = device.type == "cuda"
@@ -443,12 +444,17 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                             deadline,
                             history.epoch_summary(),
                         )
+                    if record_evaluation_wait:
+                        observations_submitted = monotonic()
                     decision = client.decision(step, version, sampler.sizes, deadline)
+                    if record_evaluation_wait:
+                        decision_received = monotonic()
                     sampler.sizes = decision["local_batch_sizes"]
                     version = decision["allocation_version"]
                     if decision["kind"] == "NEW_COMPOSITION":
                         client.acknowledge_and_wait(step, decision, deadline)
-                    allocation_wait_seconds = monotonic() - wait_started
+                    wait_finished = monotonic()
+                    allocation_wait_seconds = wait_finished - wait_started
                     publisher.publish(
                         "allocation_wait",
                         {
@@ -481,6 +487,13 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                         },
                     )
                 if metric_file:
+                    wait_phases = {}
+                    if due and record_evaluation_wait:
+                        wait_phases = {
+                            "observations_submit_seconds": observations_submitted - wait_started,
+                            "decision_response_seconds": decision_received - observations_submitted,
+                            "decision_apply_seconds": wait_finished - decision_received,
+                        }
                     metric_file.append(
                         {
                             **observation,
@@ -494,6 +507,7 @@ def train(args, device, local_rank, *, task: TrainingTask | None = None):
                             "allocation_wait_seconds": (
                                 allocation_wait_seconds if due else 0.0
                             ),
+                            **wait_phases,
                         }
                     )
                 data_offset += sampler.current_global_size

@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+from contextlib import nullcontext
 from copy import deepcopy
 import json
 import math
@@ -15,7 +16,9 @@ from urllib.parse import parse_qs, urlsplit
 from calculator.api import AllocationCalculator
 from calculator.validation import profile_for, validate_decision
 from calculator.batch import even_allocation, resolve_limits, valid_allocation
+from calculator.diagnostics import capture
 from calculator.metrics import evaluation_due
+from coordinator.decision_trace import DecisionTrace, observation_windows
 from coordinator.observations import validate_rows, build_bundle
 from observability.prometheus import ResourceMetricCache
 from implementations import load_implementation
@@ -48,6 +51,7 @@ class CoordinatorServer(ThreadingHTTPServer):
         resource_url=None,
         resource_poll_seconds=15,
         resource_query_timeout=3,
+        decision_trace_path=None,
     ):
         if not isinstance(run_id, str) or not re.fullmatch(
             "[A-Za-z0-9][A-Za-z0-9._-]{0,127}", run_id
@@ -92,6 +96,9 @@ class CoordinatorServer(ThreadingHTTPServer):
         self.epoch_summaries = {}
         self.evaluation_running = False
         self.calculator = calculator
+        self.decision_trace = (
+            DecisionTrace(decision_trace_path) if decision_trace_path else None
+        )
         profile = profile_for(self.calculator)
         resources = profile.get("resource_requirements")
         self.resource_cache = (
@@ -162,8 +169,11 @@ class CoordinatorServer(ThreadingHTTPServer):
 
     def _set_status(self, status):
         self.descriptor["status"] = status
-        if status != "running" and self.resource_cache is not None:
-            self.resource_cache.stop.set()
+        if status != "running":
+            if self.resource_cache is not None:
+                self.resource_cache.stop.set()
+            if self.decision_trace is not None:
+                self.decision_trace.close()
         self.changed.notify_all()
 
     def _active(self):
@@ -451,17 +461,10 @@ class CoordinatorServer(ThreadingHTTPServer):
             calculator_input["run_metadata"]["current_allocation"] = descriptor[
                 "current_allocation"
             ][:]
-            started = time.monotonic()
-            result = (
-                self.calculator.calculate(calculator_input)
-                if bundle["ready"]
-                and self.calculator.should_reallocate(calculator_input)
-                else {"kind": "NO_CHANGE"}
-            )
-            elapsed = time.monotonic() - started
+            computed = self._calculate(calculator_input)
             with self.lock:
                 self.handle_evaluation_requested(
-                    event, bundle, computed=(result, elapsed)
+                    event, bundle, computed=computed
                 )
                 self.submissions.pop(step, None)
                 self.epoch_summaries.pop(step, None)
@@ -499,8 +502,12 @@ class CoordinatorServer(ThreadingHTTPServer):
             return None
 
     def _prepare_direct(self):
+        diagnostics = None
         try:
-            sizes = self.calculator.prepare(self.snapshot(), deepcopy(self.probes))
+            context = self.snapshot()
+            scope = capture() if self.decision_trace is not None else nullcontext()
+            with scope as diagnostics:
+                sizes = self.calculator.prepare(context, deepcopy(self.probes))
             with self.lock:
                 self._active()
                 if sizes is not None:
@@ -514,9 +521,24 @@ class CoordinatorServer(ThreadingHTTPServer):
                     self.descriptor["initial_allocation"] = sizes[:]
                     self.descriptor["current_allocation"] = sizes[:]
                 self.prepared = self.descriptor["prepared"] = True
+                if self.decision_trace is not None:
+                    self.decision_trace.record(
+                        {
+                            "event": "prepared",
+                            "run_id": context["run_id"],
+                            "initial_allocation": self.current_sizes,
+                            "allocation_before_profiling": context["initial_allocation"],
+                            "profiling_plan": context.get("profiling_plan"),
+                            "calculator_profile": context["calculator_profile"],
+                            "calculator_diagnostics": diagnostics,
+                            "worker_batch_limits": self.descriptor["worker_batch_limits"],
+                            "probes": self.probes,
+                        }
+                    )
         except Exception as exc:
             logging.exception("Calculator preparation failed")
             with self.lock:
+                self._record_calculator_error("prepare", diagnostics, exc)
                 self.descriptor["failure_reason"] = (
                     f"Calculator preparation failed: {exc}"[:1000]
                 )
@@ -561,6 +583,77 @@ class CoordinatorServer(ThreadingHTTPServer):
             state = self.evaluations.get(step)
             return deepcopy(state["decision"]) if state else None
 
+    def _record_calculator_error(self, phase, diagnostics, error, step=None):
+        if self.decision_trace is not None:
+            self.decision_trace.record(
+                {
+                    "event": "calculator_error",
+                    "run_id": self.descriptor["run_id"],
+                    "phase": phase,
+                    "source_step": step,
+                    "error_type": type(error).__name__,
+                    "message": str(error)[:1000],
+                    "calculator_diagnostics": diagnostics,
+                }
+            )
+
+    def _calculate(self, bundle):
+        tracing = self.decision_trace is not None
+        windows = observation_windows(bundle) if tracing else None
+        detect = bool(bundle.get("ready"))
+        if not tracing:
+            started = time.monotonic()
+            result = (
+                self.calculator.calculate(bundle)
+                if detect and self.calculator.should_reallocate(bundle)
+                else {"kind": "NO_CHANGE"}
+            )
+            return result, time.monotonic() - started, None
+        gate = allocation = None
+        phase = "should_reallocate"
+        try:
+            with capture() as gate:
+                started = time.monotonic()
+                requested = detect and bool(self.calculator.should_reallocate(bundle))
+                gate_finished = time.monotonic()
+            phase = "calculate"
+            with (capture() if requested else nullcontext()) as allocation:
+                allocation_started = time.monotonic() if requested else 0
+                result = (
+                    self.calculator.calculate(bundle) if requested else {"kind": "NO_CHANGE"}
+                )
+                finished = time.monotonic()
+        except Exception as exc:
+            with self.lock:
+                self._record_calculator_error(
+                    phase, {"gate": gate, "allocation": allocation}, exc, bundle["step"]
+                )
+            raise
+        trace = None
+        if windows is not None:
+            trace = {
+                "inputs_ready": detect,
+                "calculation_requested": requested,
+                "should_reallocate_seconds": gate_finished - started if detect else 0,
+                "calculate_seconds": finished - allocation_started if requested else 0,
+                "calculator_diagnostics": {"gate": gate, "allocation": allocation},
+                "proposed_decision": result,
+                **windows,
+            }
+            if requested:
+                for field in (
+                    "last_reason",
+                    "last_gain",
+                    "last_confirmations",
+                    "searched",
+                    "detector_step",
+                    "last_correction_step",
+                ):
+                    value = getattr(self.calculator, field, None)
+                    if value is not None:
+                        trace[field] = value
+        return result, finished - started, trace
+
     def handle_evaluation_requested(self, event, bundle, computed=None):
         with self.lock:
             self._active()
@@ -593,32 +686,29 @@ class CoordinatorServer(ThreadingHTTPServer):
                 "global_batch_size": self.descriptor["global_batch_size"],
             }:
                 raise Conflict("bundle run settings mismatch")
-            started = time.monotonic()
-            calculator_input = deepcopy(bundle)
-            calculator_input["run_metadata"]["worker_batch_limits"] = self.descriptor[
-                "worker_batch_limits"
-            ][:]
-            calculator_input["run_metadata"]["current_allocation"] = self.current_sizes[
-                :
-            ]
             if computed is None:
-                result = (
-                    self.calculator.calculate(calculator_input)
-                    if bundle.get("ready")
-                    and self.calculator.should_reallocate(calculator_input)
-                    else {"kind": "NO_CHANGE"}
-                )
-                elapsed = time.monotonic() - started
-            else:
-                result, elapsed = computed
+                calculator_input = deepcopy(bundle)
+                calculator_input["run_metadata"]["worker_batch_limits"] = self.descriptor[
+                    "worker_batch_limits"
+                ][:]
+                calculator_input["run_metadata"]["current_allocation"] = self.current_sizes[
+                    :
+                ]
+                computed = self._calculate(calculator_input)
+            result, elapsed, trace = computed
             self.metrics["calculate_seconds_sum"] += elapsed
             self.metrics["calculate_seconds_count"] += 1
-            kind, sizes = validate_decision(
-                result,
-                self.current_sizes,
-                self.descriptor["global_batch_size"],
-                self.descriptor["worker_batch_limits"],
-            )
+            try:
+                kind, sizes = validate_decision(
+                    result,
+                    self.current_sizes,
+                    self.descriptor["global_batch_size"],
+                    self.descriptor["worker_batch_limits"],
+                )
+            except (TypeError, ValueError) as exc:
+                diagnostics = trace["calculator_diagnostics"] if trace else None
+                self._record_calculator_error("validate_decision", diagnostics, exc, step)
+                raise
             if sizes == self.current_sizes:
                 kind = "NO_CHANGE"
             version = self.version + (kind == "NEW_COMPOSITION")
@@ -640,6 +730,18 @@ class CoordinatorServer(ThreadingHTTPServer):
                 "acks": {},
                 "release": None,
             }
+            if trace is not None:
+                self.decision_trace.record(
+                    {
+                        "event": "evaluation",
+                        **decision,
+                        "calculator_profile": expected_profile,
+                        "evaluated_at_unix_ms": time.time_ns() // 1_000_000,
+                        "current_local_batch_sizes": self.current_sizes,
+                        "worker_batch_limits": self.descriptor["worker_batch_limits"],
+                        **trace,
+                    }
+                )
             self.last_progress = time.monotonic()
             self.metrics["evaluation_requests"] += 1
             self.metrics["decisions"] += 1
@@ -721,6 +823,15 @@ class CoordinatorServer(ThreadingHTTPServer):
                 self.next_step = step + 1
                 self.pending_since = None
                 self.metrics["releases"] += 1
+                if self.decision_trace is not None:
+                    self.decision_trace.record(
+                        {
+                            "event": "released",
+                            "source_step": step,
+                            "released_at_unix_ms": time.time_ns() // 1_000_000,
+                            **state["release"],
+                        }
+                    )
                 self.changed.notify_all()
                 self.wake_evaluator.set()
                 while len(self.evaluations) > 256:
@@ -847,6 +958,9 @@ class CoordinatorServer(ThreadingHTTPServer):
                     continue
 
     def server_close(self):
+        with self.lock:
+            if self.decision_trace is not None:
+                self.decision_trace.close()
         self.stop_evaluator.set()
         self.wake_evaluator.set()
         if self.resource_cache is not None:
@@ -1084,6 +1198,7 @@ def main():
         evaluation_timeout=float(os.getenv("NGDS_EVALUATION_TIMEOUT", "120")),
         max_run_seconds=float(os.getenv("NGDS_RUN_TIMEOUT", "86400")),
         resource_url=args.prometheus_url,
+        decision_trace_path=os.getenv("NGDS_DECISION_TRACE_PATH"),
         resource_poll_seconds=float(os.getenv("NGDS_RESOURCE_POLL_SECONDS", "15")),
         resource_query_timeout=float(os.getenv("NGDS_RESOURCE_QUERY_TIMEOUT", "3")),
     ) as server:

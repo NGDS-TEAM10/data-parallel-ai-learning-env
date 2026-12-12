@@ -183,8 +183,11 @@ def write_metrics_export(output, root, runs, prometheus_url, dashboard_file=DASH
                 if not re.fullmatch(re.escape(run_id) + r"-a[0-9]+", attempt_id):
                     continue
                 directory = root / run_id / "metrics" / attempt_id
-                for source in sorted(directory.glob("rank-*")):
-                    if not re.fullmatch(r"rank-[0-9]+\.jsonl?", source.name):
+                coordinator_trace = directory / "coordinator-decisions.jsonl"
+                for source in [*sorted(directory.glob("rank-*")), coordinator_trace]:
+                    if source != coordinator_trace and not re.fullmatch(
+                        r"rank-[0-9]+\.jsonl?", source.name
+                    ):
                         continue
                     if source.resolve() != source or not source.is_file():
                         continue

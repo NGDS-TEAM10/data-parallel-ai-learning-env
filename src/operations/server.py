@@ -135,6 +135,7 @@ class Runs:
         optional = WORKER_SETTINGS | {
             "node_resources",
             "checkpoint_enabled",
+            "record_decision_trace",
             "test_pattern_id",
         }
         if not required <= request.keys() or request.keys() - required - optional:
@@ -143,6 +144,8 @@ class Runs:
         checkpoint_enabled = request.get("checkpoint_enabled", True)
         if type(checkpoint_enabled) is not bool:
             raise ValueError("Checkpoint setting must be a boolean")
+        if type(request.get("record_decision_trace", False)) is not bool:
+            raise ValueError("Decision trace setting must be a boolean")
         if (
             not isinstance(nodes, list)
             or not nodes

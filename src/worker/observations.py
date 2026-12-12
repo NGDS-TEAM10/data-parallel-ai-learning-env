@@ -8,7 +8,11 @@ from calculator.metrics import CONTROL_FIELDS, MAX_WINDOW
 class ObservationBuffer:
 
     def __init__(self, requirements):
-        self.requirements = requirements
+        self.ewma_weights = {
+            req["metric"].split(".")[-1]: req["window"]["alpha"]
+            for req in requirements
+            if req["aggregation"] == "ewma"
+        }
         self.limit = max(
             [1]
             + [
@@ -55,6 +59,13 @@ class ObservationBuffer:
             entry["min"] = min(entry["min"], value)
             entry["max"] = max(entry["max"], value)
             entry["latest"] = value
+            if key in self.ewma_weights:
+                alpha = self.ewma_weights[key]
+                entry["ewma"] = (
+                    value
+                    if entry["count"] == 1
+                    else alpha * value + (1 - alpha) * entry["ewma"]
+                )
 
     def epoch_summary(self):
         result = {}

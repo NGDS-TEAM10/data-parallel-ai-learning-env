@@ -218,6 +218,7 @@ def validate_profile(profile):
         type(policy.get("count")) is not int or not 1 <= policy["count"] <= MAX_WINDOW
     ):
         raise ValueError("invalid evaluation period")
+    ewma_weights = {}
     for req in profile["requirements"]:
         field = req["metric"].split(".")[-1]
         window = req["window"]
@@ -239,12 +240,25 @@ def validate_profile(profile):
                     "max",
                     "variance",
                     "stddev",
+                    "ewma",
                 }
             )
             or (not 1 <= req["min_samples"] <= MAX_WINDOW)
             or (req["required_groups"] != "all_ranks")
         ):
             raise ValueError("unsupported control metric requirement")
+        if req["aggregation"] == "ewma":
+            alpha = window.get("alpha")
+            if (
+                window["kind"] != "current_epoch"
+                or type(alpha) not in (int, float)
+                or not 0 < alpha <= 1
+            ):
+                raise ValueError(
+                    "EWMA requires a current_epoch window and 0 < alpha <= 1"
+                )
+            if ewma_weights.setdefault(field, alpha) != alpha:
+                raise ValueError("conflicting EWMA weights for the same metric")
 
 
 def evaluation_due(policy, step, epoch, epoch_end):

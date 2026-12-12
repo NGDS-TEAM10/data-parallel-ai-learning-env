@@ -64,7 +64,7 @@ def build_bundle(descriptor, step, submissions, profile, epoch_summaries=None):
                 if not stat or stat["count"] < requirement["min_samples"]:
                     return None
                 if aggregate != "raw":
-                    value = stat[aggregate]
+                    value = stat.get(aggregate)
                     if type(value) not in (int, float) or not math.isfinite(value):
                         return None
                     values.append(
@@ -78,7 +78,7 @@ def build_bundle(descriptor, step, submissions, profile, epoch_summaries=None):
                     continue
                 if len(raw) != stat["count"]:
                     return None
-            if len(raw) < requirement["min_samples"]:
+            if aggregate == "ewma" or len(raw) < requirement["min_samples"]:
                 return None
             aggregators = {
                 "latest": lambda x: x[-1],

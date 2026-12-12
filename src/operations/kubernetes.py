@@ -90,6 +90,11 @@ class Kubernetes:
             "PROMETHEUS_URL": os.environ["PROMETHEUS_URL"],
             "NGDS_IMPLEMENTATIONS_DIR": "/implementations",
         }
+        trace_enabled = run.get("settings", {}).get("record_decision_trace", False)
+        if trace_enabled:
+            settings["NGDS_DECISION_TRACE_PATH"] = (
+                f"/runs/{run['id']}/metrics/{attempt}/coordinator-decisions.jsonl"
+            )
         if run.get("resume_from"):
             settings["NGDS_CALCULATOR_STATE"] = (
                 run["resume_from"].removesuffix(".pt") + ".json"
@@ -126,7 +131,7 @@ class Kubernetes:
                                 "readinessProbe": {
                                     "httpGet": {"path": "/readyz", "port": 8080}
                                 },
-                                "volumeMounts": mounts(read_only=True),
+                                "volumeMounts": mounts(read_only=not trace_enabled),
                             }
                         ],
                         "volumes": volumes(),
@@ -281,6 +286,8 @@ def worker_launch(run, run_settings):
         "OMP_NUM_THREADS": threads,
         "MKL_NUM_THREADS": threads,
     }
+    if run.get("settings", {}).get("record_decision_trace", False):
+        settings["NGDS_RECORD_EVALUATION_WAIT"] = "1"
     if pattern := run.get("test_pattern"):
         settings["NGDS_TEST_PATTERN"] = json.dumps(
             {
