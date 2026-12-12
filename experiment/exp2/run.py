@@ -44,7 +44,6 @@ EPOCH_STEPS = math.ceil(60000 / SETTINGS["global_batch_size"])
 STEPS = SETTINGS["epochs"] * EPOCH_STEPS
 SAMPLES = SETTINGS["epochs"] * 60000
 ACTIVE = {"starting", "waiting", "running", "stopping"}
-TRIALS = len(METHODS) * 31
 
 
 def write_json(path, value):
@@ -216,7 +215,7 @@ def collect(kubectl, run, target, pattern):
     return max(0, len(changes) - 1)
 
 
-def execute_trial(kubectl, base, root, phase, pattern, method, index):
+def execute_trial(kubectl, base, root, phase, pattern, method, index, total):
     pattern_name = pattern["name"] if pattern else None
     folder = (
         root / phase / f"pattern-{int(pattern_name):02d}" if pattern else root / phase
@@ -228,7 +227,7 @@ def execute_trial(kubectl, base, root, phase, pattern, method, index):
     payload = {**SETTINGS, "calculator": METHODS[method]}
     if pattern:
         payload["test_pattern_id"] = pattern["id"]
-    label = f"[{index}/{TRIALS}] {phase}/{pattern_name or '-'}/{method}"
+    label = f"[{index}/{total}] {phase}/{pattern_name or '-'}/{method}"
     run = get_trial(base, payload, label)
     run = wait_for_trial(base, run["id"])
     if run["status"] == "failed" and len(run.get("attempts", [])) == 1:
@@ -264,7 +263,7 @@ def execute_trial(kubectl, base, root, phase, pattern, method, index):
     print(f"{label} {run['status']}; verified={result.get('valid', False)}", flush=True)
 
 
-def run_batch(kubectl, base, output):
+def run_batch(kubectl, base, output, pattern_count):
     root = output / "results"
     root.mkdir(parents=True, exist_ok=True)
     view = request(base, "/runs")
@@ -300,17 +299,34 @@ def run_batch(kubectl, base, output):
     for pattern in patterns:
         write_json(root / "patterns" / f"{int(pattern['name']):02d}.json", pattern)
     capture_sources(kubectl, root)
-    for index, (phase, pattern, method) in enumerate(make_plan(patterns), 1):
-        execute_trial(kubectl, base, root, phase, pattern, method, index)
-        write_report(output, TRIALS, METHODS)
+    selected_patterns = patterns[:pattern_count]
+    plan = {
+        "no_load_trials": len(METHODS),
+        "load_trials": pattern_count * len(METHODS),
+        "load_patterns": [pattern["name"] for pattern in selected_patterns],
+    }
+    plan_path = root / "plan.json"
+    if not plan_path.exists() or json.loads(plan_path.read_text()) != plan:
+        (root / "COMPLETE").unlink(missing_ok=True)
+        (output / "REPORT.md").unlink(missing_ok=True)
+        write_json(plan_path, plan)
+    total = plan["no_load_trials"] + plan["load_trials"]
+    print(
+        f"Exp2 plan: {len(METHODS)} no-load and {plan['load_trials']} load trials",
+        flush=True,
+    )
+    for index, (phase, pattern, method) in enumerate(make_plan(selected_patterns), 1):
+        execute_trial(kubectl, base, root, phase, pattern, method, index, total)
+        write_report(output, total, METHODS)
     (root / "COMPLETE").touch()
-    print(f"Exp2 finished: {TRIALS} scheduled trials", flush=True)
+    print(f"Exp2 finished: {total} scheduled trials", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--port", type=int, default=18082)
+    parser.add_argument("--pattern-count", type=int, choices=range(1, 31), default=10)
     parser.add_argument(
         "--kubectl-prefix", nargs="+", default=["/usr/local/bin/k3s", "kubectl"]
     )
@@ -333,7 +349,7 @@ def main():
         )
         try:
             request(base, "/healthz")
-            run_batch(kubectl, base, args.output)
+            run_batch(kubectl, base, args.output, args.pattern_count)
         finally:
             forward.terminate()
             forward.wait()

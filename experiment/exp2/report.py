@@ -39,12 +39,13 @@ def write_report(output, total, methods):
         json.loads(path.read_text()) for path in sorted(root.glob("**/result.json"))
     ]
     valid = [record for record in records if record.get("valid")]
+    load_count = total // len(methods) - 1
     lines = [
         "# Exp2 Calculator 비교",
         "",
         f"예약된 {total}회 중 기록 {len(records)}회, 원자료로 검증된 학습 {len(valid)}회.",
         "MNIST CPU 32 epoch, 글로벌 배치 768, 체크포인트 꺼짐. 세 워커의 CPU·스레드 할당은 3/1/1이며 메모리는 각 1024MiB다.",
-        "방법마다 무부하 1회를 실행한 뒤 같은 부하 패턴 0~29를 모두 적용했다. 패턴마다 방법의 실행 순서를 순환했다.",
+        f"방법마다 무부하 1회와 부하 패턴 0~{load_count - 1}을 배정했다. 부하 패턴마다 방법의 실행 순서를 순환한다.",
         "",
         "표는 유효한 실행의 산술 평균이며 괄호는 해당 지표를 집계한 실행 수다. 관측이 없는 지표와 원자료 검증을 통과하지 못한 실행은 평균에서 제외했다.",
         "Total Computing Load는 학습 중 Worker 프로세스 CPU 시간의 합계다. Node Load Imbalance는 동일 구간의 노드 CPU 사용률 분산 평균이고, Node Computing Time Imbalance는 같은 스텝의 rank별 계산 시간 분산 평균이다.",
@@ -62,7 +63,7 @@ def write_report(output, total, methods):
         ]
         for method in methods:
             group = [r for r in valid if r["phase"] == phase and r["method"] == method]
-            target = 1 if phase == "no-load" else 30
+            target = 1 if phase == "no-load" else load_count
             row = {
                 "phase": phase,
                 "method": method,
