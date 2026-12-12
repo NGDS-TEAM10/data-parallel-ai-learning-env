@@ -1,9 +1,11 @@
 """REX local scheduling: cubic spline, GP acquisition, and distribution shifts."""
 
 from bisect import bisect_right
+from copy import deepcopy
 from itertools import accumulate, groupby
 from math import erfc, exp, sqrt
 from statistics import median
+
 from calculator.api import AllocationCalculator
 from ._benchmark import (
     configuration,
@@ -16,8 +18,11 @@ from ._benchmark import (
     solve,
 )
 
+# Project window lengths; paper Table 5 instead uses epoch length and ~10%.
 SHORT = 8
 LONG = 24
+ALPHA_SHORT = 0.10
+ALPHA_LONG = 0.05
 
 
 def spline_curve(points, limit):
@@ -33,7 +38,7 @@ def spline_curve(points, limit):
     rhs = [0.0] * n
     for i in range(1, n - 1):
         lo, hi = widths[i - 1 : i + 1]
-        matrix[i][i - 1 : i + 2] = (lo, 2 * (lo + hi), hi)
+        matrix[i][i - 1 : i + 2] = lo, 2 * (lo + hi), hi
         rhs[i] = 6 * (slopes[i] - slopes[i - 1])
     second = solve(matrix, rhs)
 
@@ -53,19 +58,19 @@ def spline_curve(points, limit):
         )
 
     return list(
-        accumulate((max(1e-09, predict(size)) for size in range(1, limit + 1)), max)
+        accumulate((max(1e-9, predict(size)) for size in range(1, limit + 1)), max)
     )
 
 
 def mann_whitney_p(first, second):
     """Two-sided asymptotic U test with continuity and tie corrections."""
     values = sorted([(x, 0) for x in first] + [(x, 1) for x in second])
-    m, n = (len(first), len(second))
+    m, n = len(first), len(second)
     rank_sum = ties = seen = 0
     for _, group in groupby(values, key=lambda item: item[0]):
         group = list(group)
         k = len(group)
-        rank_sum += sum((tag == 0 for _, tag in group)) * (seen + (k + 1) / 2)
+        rank_sum += sum(tag == 0 for _, tag in group) * (seen + (k + 1) / 2)
         ties += k**3 - k
         seen += k
     u = rank_sum - m * (m + 1) / 2
@@ -93,9 +98,9 @@ def acquisition(curve, points, factor, sizes):
     for size in sizes:
         covariance = [kernel(x, size) for x, _ in points]
         inv = solve(matrix, covariance)
-        deviation = sqrt(max(0, 1 - sum((a * b for a, b in zip(covariance, inv)))))
-        mean = 1 + sum((a * b for a, b in zip(covariance, weights)))
-        result[size] = max(0.1, mean - 0.1 * deviation) * curve[size - 1] * factor
+        deviation = sqrt(max(0, 1 - sum(a * b for a, b in zip(covariance, inv))))
+        mean = 1 + sum(a * b for a, b in zip(covariance, weights))
+        result[size] = max(0.1, mean - 0.10 * deviation) * curve[size - 1] * factor
     return result
 
 
@@ -123,54 +128,97 @@ class REXCalculator(AllocationCalculator):
     ngds_id = "rex-proposal"
     ngds_label = "REX (proposal scope)"
     name = "rex_proposal"
-    version = 1
-    evaluation_policy = {"kind": "every_n_steps", "count": 4, "version": 1}
-    requirements = (requirement("local_work_seconds", "raw", count=SHORT + LONG),)
+    version = 2
+    calculator_api_version = 1
+    evaluation_policy = {"kind": "every_completed_step", "version": 1}
+    requirements = (requirement("local_work_seconds", "raw", count=LONG),)
 
     def __init__(self):
         self.profiles = []
         self.online = []
-        self.hits = 0
+        self.reset_detection()
+
+    def reset_detection(self):
+        self.detection_stream = None
+        self.last_step = None
+        self.detected_until = {}
+        self.last_changes = []
 
     def profiling_plan(self, context):
         return profiling_plan(context)
 
     def prepare(self, context, observations):
+        self.reset_detection()
         self.profiles = profile_points(observations)
         self.online = [[] for _ in self.profiles]
-        current, budget = (context["initial_allocation"], context["global_batch_size"])
+        current, budget = context["initial_allocation"], context["global_batch_size"]
         limits = profiled_limits(self.profiles, budget, context["worker_batch_limits"])
         curves = [
             spline_curve(points, limit) for points, limit in zip(self.profiles, limits)
         ]
         return minimize_slowest(curves, [1.0] * len(curves), budget, limits, current)
 
+    def should_reallocate(self, bundle):
+        """Algorithm 3: AND the two within-window tests for each worker."""
+        groups = bundle["metrics"]["worker.local_work_seconds"]
+        step, attempt = bundle["step"], bundle["run_id"]
+        if (
+            self.detection_stream is not None
+            and attempt == self.detection_stream[0]
+            and step <= self.last_step
+        ):
+            return False
+        if not groups or any(not group["observations"] for group in groups):
+            return False
+        versions = [group["observations"][-1]["allocation_version"] for group in groups]
+        if len(set(versions)) != 1:
+            return False
+        stream = [attempt, versions[0]]
+        if stream != self.detection_stream:
+            self.reset_detection()
+            self.detection_stream = stream
+        self.last_step = step
+        self.last_changes = []
+        for group in groups:
+            rank = str(group["rank"])  # Stable keys across JSON checkpoints.
+            rows = [
+                row
+                for row in group["observations"]
+                if row["allocation_version"] == versions[0]
+                and row["step"] > self.detected_until.get(rank, -1)
+            ][-LONG:]
+            if len(rows) < LONG or [row["step"] for row in rows] != list(
+                range(step - LONG + 1, step + 1)
+            ):
+                continue
+            long = [row["local_work_seconds"] for row in rows]
+            short = long[-SHORT:]
+            p_short = mann_whitney_p(short[: SHORT // 2], short[SHORT // 2 :])
+            p_long = mann_whitney_p(long[: LONG // 2], long[LONG // 2 :])
+            if p_short <= ALPHA_SHORT and p_long <= ALPHA_LONG:
+                direction = (
+                    "straggler"
+                    if sum(long[LONG // 2 :]) > sum(long[: LONG // 2])
+                    else "recovered"
+                )
+                self.last_changes.append(
+                    {
+                        "rank": group["rank"],
+                        "p_short": p_short,
+                        "p_long": p_long,
+                        "direction": direction,
+                        "long_window": LONG,
+                    }
+                )
+                # Ignore old observations still present in overlapping RAW bundles.
+                self.detected_until[rank] = step
+        return bool(self.last_changes)
+
     def calculate(self, bundle):
+        """Choose an allocation after should_reallocate approves this bundle."""
         current, budget, limits = configuration(bundle)
         groups = bundle["metrics"]["worker.local_work_seconds"]
-        if any(
-            (
-                rank["observations"][0]["allocation_version"]
-                != rank["observations"][-1]["allocation_version"]
-                for rank in groups
-            )
-        ):
-            self.hits = 0
-            return decision(current, current)
         recent = [median(rank["value"][-SHORT:]) for rank in groups]
-        baseline = [median(rank["value"][:LONG]) for rank in groups]
-        changed = any(
-            (
-                abs(now / before - 1) >= 0.08
-                and mann_whitney_p(rank["value"][:LONG], rank["value"][-SHORT:])
-                < 0.05 / len(groups)
-                for rank, now, before in zip(groups, recent, baseline)
-            )
-        )
-        self.hits = self.hits + 1 if changed else 0
-        if self.hits < 2:
-            return decision(current, current)
-        self.hits = 0
         limits = profiled_limits(self.profiles, budget, limits)
         curves = [
             spline_curve(points, limit) for points, limit in zip(self.profiles, limits)
@@ -180,7 +228,7 @@ class REXCalculator(AllocationCalculator):
             for now, curve, size in zip(recent, curves, current)
         ]
         suggested = minimize_slowest(curves, factors, budget, limits, current)
-        if any((size > limit for size, limit in zip(current, limits))):
+        if any(size > limit for size, limit in zip(current, limits)):
             return decision(current, suggested)
         candidates = candidate_allocations(current, suggested, limits)
         scores = []
@@ -194,7 +242,7 @@ class REXCalculator(AllocationCalculator):
                 if size <= len(curve)
             }
             known.update(
-                ((size, value) for size, value in self.online[i] if size <= len(curve))
+                (size, value) for size, value in self.online[i] if size <= len(curve)
             )
             scores.append(
                 acquisition(
@@ -204,19 +252,35 @@ class REXCalculator(AllocationCalculator):
         best = min(
             candidates,
             key=lambda sizes: (
-                max((score[size] for score, size in zip(scores, sizes))),
-                sum((abs(a - b) for a, b in zip(current, sizes))),
+                max(score[size] for score, size in zip(scores, sizes)),
+                sum(abs(a - b) for a, b in zip(current, sizes)),
                 sizes,
             ),
         )
         return decision(current, list(best))
 
     def state_dict(self):
-        return {"profiles": self.profiles, "online": self.online, "hits": self.hits}
+        return deepcopy(
+            {
+                "schema_version": 2,
+                "profiles": self.profiles,
+                "online": self.online,
+                "detection_stream": self.detection_stream,
+                "last_step": self.last_step,
+                "detected_until": self.detected_until,
+                "last_changes": self.last_changes,
+            }
+        )
 
     def load_state_dict(self, state):
-        self.profiles, self.online, self.hits = (
-            state["profiles"],
-            state["online"],
-            state["hits"],
-        )
+        if state.get("schema_version") != 2:
+            raise ValueError("REX checkpoint schema mismatch")
+        for name in (
+            "profiles",
+            "online",
+            "detection_stream",
+            "last_step",
+            "detected_until",
+            "last_changes",
+        ):
+            setattr(self, name, deepcopy(state[name]))
