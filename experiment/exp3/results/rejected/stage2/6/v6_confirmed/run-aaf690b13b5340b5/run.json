@@ -1,0 +1,547 @@
+{
+  "id": "run-aaf690b13b5340b5",
+  "attempt_id": "run-aaf690b13b5340b5-a2",
+  "attempts": [
+    {
+      "id": "run-aaf690b13b5340b5-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797142512.9539351,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797142512.9539394,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797142514.8278997,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797142517.973399,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797142521.151382,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-0-0-0-zl5vr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-1-0-0-qqt4j",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-2-0-0-j6bt7",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797142536.8815646,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-0-0-0-zl5vr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-1-0-0-qqt4j",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-2-0-0-j6bt7",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797142703.9898536,
+          "last": {
+            "status": "failed",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-0-0-0-zl5vr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-1-0-0-qqt4j",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running",
+                "issue": {
+                  "reason": "Error",
+                  "message": "컨테이너 종료 코드 1"
+                }
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a1-rank-2-0-0-j6bt7",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [
+              {
+                "reason": "Error",
+                "message": "컨테이너 종료 코드 1"
+              }
+            ],
+            "observation_error": null,
+            "detail": "Worker 1: [/pytorch/third_party/gloo/gloo/transport/tcp/unbound_buffer.cc:129] Timed out waiting 60000ms for send operation to complete"
+          }
+        }
+      },
+      "ended": 1797142703.989852,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 0,
+          "end_step": 25,
+          "steps": 25
+        },
+        {
+          "id": 2,
+          "start_step": 716,
+          "end_step": 819,
+          "steps": 103
+        },
+        {
+          "id": 3,
+          "start_step": 1024,
+          "end_step": 1049,
+          "steps": 25
+        }
+      ]
+    },
+    {
+      "id": "run-aaf690b13b5340b5-a2",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797142785.3516335,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797142785.351638,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797142785.6410003,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797142788.7790265,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797142791.9679375,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-0-0-0-jvjbk",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-1-0-0-2j4t8",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-2-0-0-xstvn",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797142817.0420327,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-0-0-0-jvjbk",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-1-0-0-2j4t8",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-2-0-0-xstvn",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797143005.0357087,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-0-0-0-jvjbk",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-1-0-0-2j4t8",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-2-0-0-xstvn",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797143011.3239558,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-0-0-0-jvjbk",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-1-0-0-2j4t8",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-aaf690b13b5340b5-a2-rank-2-0-0-xstvn",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797143011.3239539,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 0,
+          "end_step": 25,
+          "steps": 25
+        },
+        {
+          "id": 2,
+          "start_step": 716,
+          "end_step": 819,
+          "steps": 103
+        },
+        {
+          "id": 3,
+          "start_step": 1024,
+          "end_step": 1049,
+          "steps": 25
+        },
+        {
+          "id": 4,
+          "start_step": 1792,
+          "end_step": 1843,
+          "steps": 51
+        },
+        {
+          "id": 5,
+          "start_step": 2304,
+          "end_step": 2508,
+          "steps": 204
+        }
+      ]
+    }
+  ],
+  "created": 1797142512.9539351,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "exp3_stage2_calculators.v6_rex_confirmed_upload:V6REXConfirmedCalculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 750,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 750,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "record_decision_trace": false,
+    "calculator": "exp3_stage2_calculators.v6_rex_confirmed_upload:V6REXConfirmedCalculator",
+    "test_pattern_id": "pattern-c1bb9822db735c1f",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "test_pattern": {
+    "id": "pattern-c1bb9822db735c1f",
+    "name": "6",
+    "created": 1797065232.3741949,
+    "seed": 3153235657,
+    "nodes": [
+      "ngds-worker1",
+      "ngds-worker2",
+      "ngds-worker3"
+    ],
+    "events": [
+      {
+        "id": 1,
+        "node": "ngds-worker2",
+        "start_percent": 0,
+        "end_percent": 1,
+        "load_percent": 28
+      },
+      {
+        "id": 2,
+        "node": "ngds-worker1",
+        "start_percent": 28,
+        "end_percent": 32,
+        "load_percent": 86
+      },
+      {
+        "id": 3,
+        "node": "ngds-worker2",
+        "start_percent": 40,
+        "end_percent": 41,
+        "load_percent": 33
+      },
+      {
+        "id": 4,
+        "node": "ngds-worker2",
+        "start_percent": 70,
+        "end_percent": 72,
+        "load_percent": 28
+      },
+      {
+        "id": 5,
+        "node": "ngds-worker1",
+        "start_percent": 90,
+        "end_percent": 98,
+        "load_percent": 43
+      }
+    ],
+    "generation": {
+      "min_events": 5,
+      "max_events": 16,
+      "start_min_percent": 0,
+      "start_max_percent": 99,
+      "min_duration_percent": 1,
+      "max_duration_percent": 12,
+      "min_load_percent": 10,
+      "max_load_percent": 90
+    }
+  },
+  "learning_started": 1797142536.865608,
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-aaf690b13b5340b5-a2-rank-0-0-0-jvjbk",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-aaf690b13b5340b5-a2-rank-1-0-0-2j4t8",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-aaf690b13b5340b5-a2-rank-2-0-0-xstvn",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2560,
+    "total_steps": 2560,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797143011.3239534,
+  "ended": 1797143011.3239539,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-aaf690b13b5340b5",
+    "quality": "INCOMPLETE",
+    "learning_prep_seconds": 1.6391447570058517,
+    "total_run_seconds": 498.37001872062683,
+    "total_learning_seconds": 474.458345413208,
+    "node_computing_time_imbalance": 3.4235101579332836e-05,
+    "observed_local_work_seconds": 617.0431849468405,
+    "processed_samples": 2698543,
+    "replayed_samples": 799500,
+    "observed_iterations": 3557,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 918.6923025350025,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.009775983615135516,
+    "resource_samples": 27,
+    "resource_expected_samples": 28,
+    "gradient_sync_rank_seconds": 142.0994043347542,
+    "allocation_wait_rank_seconds": 111.77927792300478,
+    "evaluation": {
+      "accuracy": 0.9893
+    }
+  }
+}

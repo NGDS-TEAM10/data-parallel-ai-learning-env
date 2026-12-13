@@ -1,0 +1,320 @@
+{
+  "id": "run-88338817d5c6428b",
+  "attempt_id": "run-88338817d5c6428b-a1",
+  "attempts": [
+    {
+      "id": "run-88338817d5c6428b-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797057170.4021091,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797057170.4021156,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797057172.0633414,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797057175.1630697,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797057178.396831,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "preparing": {
+          "first_observed_at": 1797057197.9414482,
+          "first": {
+            "status": "waiting",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797057204.8423758,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797057511.4466677,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797057517.6054409,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797057517.6054325
+    }
+  ],
+  "created": 1797057170.4021091,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "paper_baselines.lbb_reference:LBBReferenceCalculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 768,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 768,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "calculator": "paper_baselines.lbb_reference:LBBReferenceCalculator",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-88338817d5c6428b-a1-rank-0-0-0-chlqm",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-88338817d5c6428b-a1-rank-1-0-0-4jjj5",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-88338817d5c6428b-a1-rank-2-0-0-csqt9",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "learning_started": 1797057204.8221836,
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2528,
+    "total_steps": 2528,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797057517.6054168,
+  "ended": 1797057517.6054325,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-88338817d5c6428b",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 4.921735893993173,
+    "total_run_seconds": 347.2033233642578,
+    "total_learning_seconds": 312.78323316574097,
+    "node_computing_time_imbalance": 0.00010104404824641242,
+    "observed_local_work_seconds": 606.0969162991844,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2528,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 912.6521310069984,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.000517482511857828,
+    "resource_samples": 23,
+    "resource_expected_samples": 23,
+    "gradient_sync_rank_seconds": 132.71014977988509,
+    "allocation_wait_rank_seconds": 172.87852022914865,
+    "evaluation": {
+      "accuracy": 0.989
+    }
+  }
+}

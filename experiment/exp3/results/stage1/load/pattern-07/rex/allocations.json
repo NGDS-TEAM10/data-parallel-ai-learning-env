@@ -1,0 +1,170 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      321,
+      214,
+      215
+    ]
+  },
+  {
+    "step": 105,
+    "local_batch_sizes": [
+      325,
+      213,
+      212
+    ]
+  },
+  {
+    "step": 187,
+    "local_batch_sizes": [
+      327,
+      212,
+      211
+    ]
+  },
+  {
+    "step": 261,
+    "local_batch_sizes": [
+      328,
+      211,
+      211
+    ]
+  },
+  {
+    "step": 277,
+    "local_batch_sizes": [
+      329,
+      210,
+      211
+    ]
+  },
+  {
+    "step": 453,
+    "local_batch_sizes": [
+      330,
+      210,
+      210
+    ]
+  },
+  {
+    "step": 659,
+    "local_batch_sizes": [
+      334,
+      208,
+      208
+    ]
+  },
+  {
+    "step": 662,
+    "local_batch_sizes": [
+      332,
+      209,
+      209
+    ]
+  },
+  {
+    "step": 834,
+    "local_batch_sizes": [
+      330,
+      213,
+      207
+    ]
+  },
+  {
+    "step": 894,
+    "local_batch_sizes": [
+      332,
+      212,
+      206
+    ]
+  },
+  {
+    "step": 950,
+    "local_batch_sizes": [
+      332,
+      211,
+      207
+    ]
+  },
+  {
+    "step": 1074,
+    "local_batch_sizes": [
+      331,
+      211,
+      208
+    ]
+  },
+  {
+    "step": 1645,
+    "local_batch_sizes": [
+      346,
+      196,
+      208
+    ]
+  },
+  {
+    "step": 1668,
+    "local_batch_sizes": [
+      346,
+      197,
+      207
+    ]
+  },
+  {
+    "step": 1675,
+    "local_batch_sizes": [
+      349,
+      196,
+      205
+    ]
+  },
+  {
+    "step": 1940,
+    "local_batch_sizes": [
+      350,
+      194,
+      206
+    ]
+  },
+  {
+    "step": 2055,
+    "local_batch_sizes": [
+      352,
+      193,
+      205
+    ]
+  },
+  {
+    "step": 2056,
+    "local_batch_sizes": [
+      367,
+      193,
+      190
+    ]
+  },
+  {
+    "step": 2176,
+    "local_batch_sizes": [
+      363,
+      197,
+      190
+    ]
+  },
+  {
+    "step": 2192,
+    "local_batch_sizes": [
+      366,
+      196,
+      188
+    ]
+  },
+  {
+    "step": 2512,
+    "local_batch_sizes": [
+      368,
+      195,
+      187
+    ]
+  }
+]

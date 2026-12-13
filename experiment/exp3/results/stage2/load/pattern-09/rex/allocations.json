@@ -1,0 +1,170 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      325,
+      206,
+      219
+    ]
+  },
+  {
+    "step": 284,
+    "local_batch_sizes": [
+      329,
+      204,
+      217
+    ]
+  },
+  {
+    "step": 291,
+    "local_batch_sizes": [
+      344,
+      204,
+      202
+    ]
+  },
+  {
+    "step": 475,
+    "local_batch_sizes": [
+      343,
+      204,
+      203
+    ]
+  },
+  {
+    "step": 490,
+    "local_batch_sizes": [
+      340,
+      205,
+      205
+    ]
+  },
+  {
+    "step": 531,
+    "local_batch_sizes": [
+      341,
+      205,
+      204
+    ]
+  },
+  {
+    "step": 674,
+    "local_batch_sizes": [
+      342,
+      204,
+      204
+    ]
+  },
+  {
+    "step": 723,
+    "local_batch_sizes": [
+      359,
+      203,
+      188
+    ]
+  },
+  {
+    "step": 1180,
+    "local_batch_sizes": [
+      343,
+      199,
+      208
+    ]
+  },
+  {
+    "step": 1422,
+    "local_batch_sizes": [
+      336,
+      204,
+      210
+    ]
+  },
+  {
+    "step": 1458,
+    "local_batch_sizes": [
+      351,
+      204,
+      195
+    ]
+  },
+  {
+    "step": 1517,
+    "local_batch_sizes": [
+      313,
+      197,
+      240
+    ]
+  },
+  {
+    "step": 1727,
+    "local_batch_sizes": [
+      315,
+      196,
+      239
+    ]
+  },
+  {
+    "step": 1796,
+    "local_batch_sizes": [
+      318,
+      194,
+      238
+    ]
+  },
+  {
+    "step": 1812,
+    "local_batch_sizes": [
+      319,
+      194,
+      237
+    ]
+  },
+  {
+    "step": 1822,
+    "local_batch_sizes": [
+      320,
+      194,
+      236
+    ]
+  },
+  {
+    "step": 2075,
+    "local_batch_sizes": [
+      305,
+      209,
+      236
+    ]
+  },
+  {
+    "step": 2184,
+    "local_batch_sizes": [
+      305,
+      210,
+      235
+    ]
+  },
+  {
+    "step": 2200,
+    "local_batch_sizes": [
+      305,
+      212,
+      233
+    ]
+  },
+  {
+    "step": 2207,
+    "local_batch_sizes": [
+      306,
+      212,
+      232
+    ]
+  },
+  {
+    "step": 2375,
+    "local_batch_sizes": [
+      308,
+      212,
+      230
+    ]
+  }
+]

@@ -14,14 +14,15 @@ from report import write_report
 
 
 METHODS = {
-    "lbb": "exp1_live_calculators.lbb:LBBCalculator",
-    "omnilearn": "exp1_live_calculators.omnilearn:OmniLearnCalculator",
-    "rex": "exp1_live_calculators.rex:REXCalculator",
+    "lbb": "paper_baselines.lbb_reference:LBBReferenceCalculator",
+    "omnilearn": "paper_baselines.omnilearn_reference:OmniLearnReferenceCalculator",
+    "rex": "paper_baselines.rex_reference:REXReferenceCalculator",
     "v6_rex_profile_cubic": "v6_rex_profile:V6REXProfileLBBCubic",
     "rex_confirmed": "exp1_live_calculators.rex_confirmed:REXConfirmedCalculator",
     "rex_integral": "exp1_live_calculators.rex_integral:REXIntegralCalculator",
     "rex_cusum": "exp1_live_calculators.rex_cusum:REXCUSUMCalculator",
     "rex_periodic": "exp1_live_calculators.rex_periodic:REXPeriodicCalculator",
+    "fixed_batch": "fixed_batch:FixedBatchCalculator",
 }
 CORES = {"ngds-worker3": 3, "ngds-worker2": 1, "ngds-worker1": 1}
 SETTINGS = {
@@ -122,13 +123,14 @@ def wait_for_trial(base, run_id):
 
 
 def make_plan(patterns):
-    methods = list(METHODS)
-    for method in methods:
+    for method in METHODS:
         yield "no-load", None, method
+    methods = [method for method in METHODS if method != "fixed_batch"]
     for index, pattern in enumerate(patterns):
         offset = index % len(methods)
         for method in methods[offset:] + methods[:offset]:
             yield "load", pattern, method
+        yield "load", pattern, "fixed_batch"
 
 
 def capture_sources(kubectl, destination):
@@ -148,8 +150,10 @@ def capture_sources(kubectl, destination):
                     "--exclude=__pycache__",
                     "-C",
                     "/implementations",
+                    "paper_baselines",
                     "exp1_live_calculators",
                     "v6_rex_profile.py",
+                    "fixed_batch.py",
                 ],
                 stdout=stream,
                 check=True,
@@ -288,12 +292,16 @@ def run_batch(kubectl, base, output, pattern_count):
             "image"
         ],
         "worker_image": platform["data"]["CPU_WORKER_IMAGE"],
+        "paper_reference_commit": "32dd2c665d1231e9a0fe9b50e92d9d5a6d75b982",
         "steps": STEPS,
         "samples": SAMPLES,
     }
     manifest = root / "config.json"
     if manifest.exists():
-        assert json.loads(manifest.read_text()) == config, "Experiment settings changed"
+        frozen = json.loads(manifest.read_text())
+        if "uniform_load_patterns" in frozen:
+            config["uniform_load_patterns"] = frozen["uniform_load_patterns"]
+        assert frozen == config, "Experiment settings changed"
     else:
         write_json(manifest, config)
     for pattern in patterns:

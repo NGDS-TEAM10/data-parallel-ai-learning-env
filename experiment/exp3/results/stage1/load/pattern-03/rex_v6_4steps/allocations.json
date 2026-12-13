@@ -1,0 +1,490 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      312,
+      207,
+      231
+    ]
+  },
+  {
+    "step": 4,
+    "local_batch_sizes": [
+      327,
+      210,
+      213
+    ]
+  },
+  {
+    "step": 28,
+    "local_batch_sizes": [
+      321,
+      215,
+      214
+    ]
+  },
+  {
+    "step": 56,
+    "local_batch_sizes": [
+      336,
+      215,
+      199
+    ]
+  },
+  {
+    "step": 68,
+    "local_batch_sizes": [
+      351,
+      215,
+      184
+    ]
+  },
+  {
+    "step": 268,
+    "local_batch_sizes": [
+      336,
+      215,
+      199
+    ]
+  },
+  {
+    "step": 280,
+    "local_batch_sizes": [
+      331,
+      209,
+      210
+    ]
+  },
+  {
+    "step": 516,
+    "local_batch_sizes": [
+      329,
+      213,
+      208
+    ]
+  },
+  {
+    "step": 724,
+    "local_batch_sizes": [
+      329,
+      228,
+      193
+    ]
+  },
+  {
+    "step": 732,
+    "local_batch_sizes": [
+      350,
+      221,
+      179
+    ]
+  },
+  {
+    "step": 740,
+    "local_batch_sizes": [
+      340,
+      218,
+      192
+    ]
+  },
+  {
+    "step": 884,
+    "local_batch_sizes": [
+      347,
+      212,
+      191
+    ]
+  },
+  {
+    "step": 892,
+    "local_batch_sizes": [
+      335,
+      225,
+      190
+    ]
+  },
+  {
+    "step": 928,
+    "local_batch_sizes": [
+      341,
+      224,
+      185
+    ]
+  },
+  {
+    "step": 932,
+    "local_batch_sizes": [
+      342,
+      209,
+      199
+    ]
+  },
+  {
+    "step": 1080,
+    "local_batch_sizes": [
+      342,
+      194,
+      214
+    ]
+  },
+  {
+    "step": 1084,
+    "local_batch_sizes": [
+      381,
+      140,
+      229
+    ]
+  },
+  {
+    "step": 1096,
+    "local_batch_sizes": [
+      370,
+      164,
+      216
+    ]
+  },
+  {
+    "step": 1208,
+    "local_batch_sizes": [
+      369,
+      173,
+      208
+    ]
+  },
+  {
+    "step": 1232,
+    "local_batch_sizes": [
+      354,
+      173,
+      223
+    ]
+  },
+  {
+    "step": 1240,
+    "local_batch_sizes": [
+      369,
+      173,
+      208
+    ]
+  },
+  {
+    "step": 1412,
+    "local_batch_sizes": [
+      384,
+      173,
+      193
+    ]
+  },
+  {
+    "step": 1416,
+    "local_batch_sizes": [
+      446,
+      173,
+      131
+    ]
+  },
+  {
+    "step": 1424,
+    "local_batch_sizes": [
+      431,
+      173,
+      146
+    ]
+  },
+  {
+    "step": 1432,
+    "local_batch_sizes": [
+      416,
+      173,
+      161
+    ]
+  },
+  {
+    "step": 1436,
+    "local_batch_sizes": [
+      401,
+      173,
+      176
+    ]
+  },
+  {
+    "step": 1620,
+    "local_batch_sizes": [
+      386,
+      188,
+      176
+    ]
+  },
+  {
+    "step": 1640,
+    "local_batch_sizes": [
+      401,
+      173,
+      176
+    ]
+  },
+  {
+    "step": 1772,
+    "local_batch_sizes": [
+      386,
+      188,
+      176
+    ]
+  },
+  {
+    "step": 1776,
+    "local_batch_sizes": [
+      371,
+      188,
+      191
+    ]
+  },
+  {
+    "step": 1780,
+    "local_batch_sizes": [
+      356,
+      188,
+      206
+    ]
+  },
+  {
+    "step": 1784,
+    "local_batch_sizes": [
+      341,
+      188,
+      221
+    ]
+  },
+  {
+    "step": 1788,
+    "local_batch_sizes": [
+      341,
+      173,
+      236
+    ]
+  },
+  {
+    "step": 1800,
+    "local_batch_sizes": [
+      347,
+      181,
+      222
+    ]
+  },
+  {
+    "step": 1876,
+    "local_batch_sizes": [
+      348,
+      182,
+      220
+    ]
+  },
+  {
+    "step": 1880,
+    "local_batch_sizes": [
+      333,
+      199,
+      218
+    ]
+  },
+  {
+    "step": 1908,
+    "local_batch_sizes": [
+      341,
+      206,
+      203
+    ]
+  },
+  {
+    "step": 1960,
+    "local_batch_sizes": [
+      331,
+      202,
+      217
+    ]
+  },
+  {
+    "step": 1976,
+    "local_batch_sizes": [
+      346,
+      202,
+      202
+    ]
+  },
+  {
+    "step": 2028,
+    "local_batch_sizes": [
+      430,
+      197,
+      123
+    ]
+  },
+  {
+    "step": 2036,
+    "local_batch_sizes": [
+      359,
+      208,
+      183
+    ]
+  },
+  {
+    "step": 2044,
+    "local_batch_sizes": [
+      408,
+      211,
+      131
+    ]
+  },
+  {
+    "step": 2072,
+    "local_batch_sizes": [
+      393,
+      211,
+      146
+    ]
+  },
+  {
+    "step": 2076,
+    "local_batch_sizes": [
+      378,
+      211,
+      161
+    ]
+  },
+  {
+    "step": 2232,
+    "local_batch_sizes": [
+      166,
+      305,
+      279
+    ]
+  },
+  {
+    "step": 2236,
+    "local_batch_sizes": [
+      63,
+      340,
+      347
+    ]
+  },
+  {
+    "step": 2256,
+    "local_batch_sizes": [
+      73,
+      330,
+      347
+    ]
+  },
+  {
+    "step": 2288,
+    "local_batch_sizes": [
+      73,
+      345,
+      332
+    ]
+  },
+  {
+    "step": 2296,
+    "local_batch_sizes": [
+      86,
+      341,
+      323
+    ]
+  },
+  {
+    "step": 2308,
+    "local_batch_sizes": [
+      101,
+      326,
+      323
+    ]
+  },
+  {
+    "step": 2316,
+    "local_batch_sizes": [
+      291,
+      171,
+      288
+    ]
+  },
+  {
+    "step": 2320,
+    "local_batch_sizes": [
+      398,
+      138,
+      214
+    ]
+  },
+  {
+    "step": 2324,
+    "local_batch_sizes": [
+      460,
+      138,
+      152
+    ]
+  },
+  {
+    "step": 2328,
+    "local_batch_sizes": [
+      438,
+      133,
+      179
+    ]
+  },
+  {
+    "step": 2332,
+    "local_batch_sizes": [
+      363,
+      184,
+      203
+    ]
+  },
+  {
+    "step": 2336,
+    "local_batch_sizes": [
+      348,
+      199,
+      203
+    ]
+  },
+  {
+    "step": 2380,
+    "local_batch_sizes": [
+      357,
+      192,
+      201
+    ]
+  },
+  {
+    "step": 2388,
+    "local_batch_sizes": [
+      351,
+      204,
+      195
+    ]
+  },
+  {
+    "step": 2392,
+    "local_batch_sizes": [
+      336,
+      204,
+      210
+    ]
+  },
+  {
+    "step": 2396,
+    "local_batch_sizes": [
+      332,
+      211,
+      207
+    ]
+  },
+  {
+    "step": 2400,
+    "local_batch_sizes": [
+      331,
+      205,
+      214
+    ]
+  }
+]

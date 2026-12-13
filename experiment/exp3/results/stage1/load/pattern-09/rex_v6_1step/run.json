@@ -1,0 +1,469 @@
+{
+  "id": "run-e674d54255564a39",
+  "attempt_id": "run-e674d54255564a39-a1",
+  "attempts": [
+    {
+      "id": "run-e674d54255564a39-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797123911.6813579,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797123911.6813614,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797123914.605258,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797123917.7500653,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797123920.9396567,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-e674d54255564a39-a1-rank-0-0-0-mf7c9",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-1-0-0-prwrt",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-2-0-0-rhjnv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797123936.4768052,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-e674d54255564a39-a1-rank-0-0-0-mf7c9",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-1-0-0-prwrt",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-2-0-0-rhjnv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797124133.7578242,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-e674d54255564a39-a1-rank-0-0-0-mf7c9",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-1-0-0-prwrt",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-2-0-0-rhjnv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797124136.880316,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-e674d54255564a39-a1-rank-0-0-0-mf7c9",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-1-0-0-prwrt",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-e674d54255564a39-a1-rank-2-0-0-rhjnv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797124136.8803093,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 76,
+          "end_step": 281,
+          "steps": 205
+        },
+        {
+          "id": 2,
+          "start_step": 435,
+          "end_step": 460,
+          "steps": 25
+        },
+        {
+          "id": 3,
+          "start_step": 640,
+          "end_step": 665,
+          "steps": 25
+        },
+        {
+          "id": 4,
+          "start_step": 844,
+          "end_step": 870,
+          "steps": 26
+        },
+        {
+          "id": 5,
+          "start_step": 1024,
+          "end_step": 1049,
+          "steps": 25
+        },
+        {
+          "id": 6,
+          "start_step": 1152,
+          "end_step": 1177,
+          "steps": 25
+        },
+        {
+          "id": 7,
+          "start_step": 1331,
+          "end_step": 1356,
+          "steps": 25
+        },
+        {
+          "id": 8,
+          "start_step": 1510,
+          "end_step": 1536,
+          "steps": 26
+        },
+        {
+          "id": 9,
+          "start_step": 1766,
+          "end_step": 1792,
+          "steps": 26
+        },
+        {
+          "id": 10,
+          "start_step": 1920,
+          "end_step": 1945,
+          "steps": 25
+        },
+        {
+          "id": 11,
+          "start_step": 2048,
+          "end_step": 2073,
+          "steps": 25
+        },
+        {
+          "id": 12,
+          "start_step": 2176,
+          "end_step": 2406,
+          "steps": 230
+        }
+      ]
+    }
+  ],
+  "created": 1797123911.6813579,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6Calculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 750,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 750,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "record_decision_trace": false,
+    "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6Calculator",
+    "test_pattern_id": "pattern-9ea761f0caa95eb8",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "test_pattern": {
+    "id": "pattern-9ea761f0caa95eb8",
+    "name": "9",
+    "created": 1797065232.37459,
+    "seed": 2881573324,
+    "nodes": [
+      "ngds-worker1",
+      "ngds-worker2",
+      "ngds-worker3"
+    ],
+    "events": [
+      {
+        "id": 1,
+        "node": "ngds-worker2",
+        "start_percent": 3,
+        "end_percent": 11,
+        "load_percent": 38
+      },
+      {
+        "id": 2,
+        "node": "ngds-worker1",
+        "start_percent": 17,
+        "end_percent": 18,
+        "load_percent": 37
+      },
+      {
+        "id": 3,
+        "node": "ngds-worker3",
+        "start_percent": 25,
+        "end_percent": 26,
+        "load_percent": 56
+      },
+      {
+        "id": 4,
+        "node": "ngds-worker3",
+        "start_percent": 33,
+        "end_percent": 34,
+        "load_percent": 10
+      },
+      {
+        "id": 5,
+        "node": "ngds-worker3",
+        "start_percent": 40,
+        "end_percent": 41,
+        "load_percent": 40
+      },
+      {
+        "id": 6,
+        "node": "ngds-worker1",
+        "start_percent": 45,
+        "end_percent": 46,
+        "load_percent": 88
+      },
+      {
+        "id": 7,
+        "node": "ngds-worker3",
+        "start_percent": 52,
+        "end_percent": 53,
+        "load_percent": 62
+      },
+      {
+        "id": 8,
+        "node": "ngds-worker1",
+        "start_percent": 59,
+        "end_percent": 60,
+        "load_percent": 67
+      },
+      {
+        "id": 9,
+        "node": "ngds-worker3",
+        "start_percent": 69,
+        "end_percent": 70,
+        "load_percent": 43
+      },
+      {
+        "id": 10,
+        "node": "ngds-worker3",
+        "start_percent": 75,
+        "end_percent": 76,
+        "load_percent": 90
+      },
+      {
+        "id": 11,
+        "node": "ngds-worker2",
+        "start_percent": 80,
+        "end_percent": 81,
+        "load_percent": 68
+      },
+      {
+        "id": 12,
+        "node": "ngds-worker1",
+        "start_percent": 85,
+        "end_percent": 94,
+        "load_percent": 49
+      }
+    ],
+    "generation": {
+      "min_events": 5,
+      "max_events": 16,
+      "start_min_percent": 0,
+      "start_max_percent": 99,
+      "min_duration_percent": 1,
+      "max_duration_percent": 12,
+      "min_load_percent": 10,
+      "max_load_percent": 90
+    }
+  },
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-e674d54255564a39-a1-rank-0-0-0-mf7c9",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-e674d54255564a39-a1-rank-1-0-0-prwrt",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-e674d54255564a39-a1-rank-2-0-0-rhjnv",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "learning_started": 1797123936.4661005,
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2560,
+    "total_steps": 2560,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797124136.8803086,
+  "ended": 1797124136.8803093,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-e674d54255564a39",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 1.6305598230101168,
+    "total_run_seconds": 225.19895148277283,
+    "total_learning_seconds": 200.41420817375183,
+    "node_computing_time_imbalance": 0.00010400568633142467,
+    "observed_local_work_seconds": 409.16135882094386,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2560,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 615.234787774999,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.0013255537588694405,
+    "resource_samples": 15,
+    "resource_expected_samples": 15,
+    "gradient_sync_rank_seconds": 97.59046015919012,
+    "allocation_wait_rank_seconds": 73.67359554684663,
+    "evaluation": {
+      "accuracy": 0.9893
+    }
+  }
+}

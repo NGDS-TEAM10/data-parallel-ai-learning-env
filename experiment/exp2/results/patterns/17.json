@@ -1,0 +1,58 @@
+{
+  "id": "pattern-33e4c4c205f956da",
+  "name": "17",
+  "created": 1797067870.103561,
+  "seed": 3228187300,
+  "nodes": [
+    "ngds-worker1",
+    "ngds-worker2",
+    "ngds-worker3"
+  ],
+  "events": [
+    {
+      "id": 1,
+      "node": "ngds-worker1",
+      "start_percent": 0,
+      "end_percent": 1,
+      "load_percent": 76
+    },
+    {
+      "id": 2,
+      "node": "ngds-worker3",
+      "start_percent": 29,
+      "end_percent": 30,
+      "load_percent": 49
+    },
+    {
+      "id": 3,
+      "node": "ngds-worker3",
+      "start_percent": 39,
+      "end_percent": 40,
+      "load_percent": 70
+    },
+    {
+      "id": 4,
+      "node": "ngds-worker2",
+      "start_percent": 65,
+      "end_percent": 66,
+      "load_percent": 71
+    },
+    {
+      "id": 5,
+      "node": "ngds-worker2",
+      "start_percent": 83,
+      "end_percent": 92,
+      "load_percent": 16
+    }
+  ],
+  "generation": {
+    "min_events": 5,
+    "max_events": 16,
+    "start_min_percent": 0,
+    "start_max_percent": 99,
+    "min_duration_percent": 1,
+    "max_duration_percent": 12,
+    "min_load_percent": 10,
+    "max_load_percent": 90
+  }
+}

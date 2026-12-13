@@ -1,0 +1,107 @@
+{
+  "id": "pattern-163e1e1a3cd55bb9",
+  "name": "24",
+  "created": 1797067870.1038668,
+  "seed": 2130819919,
+  "nodes": [
+    "ngds-worker1",
+    "ngds-worker2",
+    "ngds-worker3"
+  ],
+  "events": [
+    {
+      "id": 1,
+      "node": "ngds-worker2",
+      "start_percent": 3,
+      "end_percent": 5,
+      "load_percent": 63
+    },
+    {
+      "id": 2,
+      "node": "ngds-worker3",
+      "start_percent": 14,
+      "end_percent": 15,
+      "load_percent": 85
+    },
+    {
+      "id": 3,
+      "node": "ngds-worker2",
+      "start_percent": 19,
+      "end_percent": 20,
+      "load_percent": 76
+    },
+    {
+      "id": 4,
+      "node": "ngds-worker1",
+      "start_percent": 29,
+      "end_percent": 30,
+      "load_percent": 75
+    },
+    {
+      "id": 5,
+      "node": "ngds-worker1",
+      "start_percent": 32,
+      "end_percent": 33,
+      "load_percent": 66
+    },
+    {
+      "id": 6,
+      "node": "ngds-worker3",
+      "start_percent": 44,
+      "end_percent": 45,
+      "load_percent": 65
+    },
+    {
+      "id": 7,
+      "node": "ngds-worker1",
+      "start_percent": 48,
+      "end_percent": 49,
+      "load_percent": 39
+    },
+    {
+      "id": 8,
+      "node": "ngds-worker2",
+      "start_percent": 57,
+      "end_percent": 58,
+      "load_percent": 31
+    },
+    {
+      "id": 9,
+      "node": "ngds-worker1",
+      "start_percent": 62,
+      "end_percent": 63,
+      "load_percent": 75
+    },
+    {
+      "id": 10,
+      "node": "ngds-worker3",
+      "start_percent": 73,
+      "end_percent": 74,
+      "load_percent": 16
+    },
+    {
+      "id": 11,
+      "node": "ngds-worker3",
+      "start_percent": 82,
+      "end_percent": 83,
+      "load_percent": 43
+    },
+    {
+      "id": 12,
+      "node": "ngds-worker2",
+      "start_percent": 86,
+      "end_percent": 96,
+      "load_percent": 40
+    }
+  ],
+  "generation": {
+    "min_events": 5,
+    "max_events": 16,
+    "start_min_percent": 0,
+    "start_max_percent": 99,
+    "min_duration_percent": 1,
+    "max_duration_percent": 12,
+    "min_load_percent": 10,
+    "max_load_percent": 90
+  }
+}

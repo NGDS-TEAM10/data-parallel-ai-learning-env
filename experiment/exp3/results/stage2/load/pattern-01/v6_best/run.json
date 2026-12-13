@@ -1,0 +1,425 @@
+{
+  "id": "run-a1a1b7cfad0e4567",
+  "attempt_id": "run-a1a1b7cfad0e4567-a1",
+  "attempts": [
+    {
+      "id": "run-a1a1b7cfad0e4567-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797130381.0156505,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797130381.0156536,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797130383.3829606,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797130386.5573292,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_startup": {
+          "first_observed_at": 1797130389.72293,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Pending",
+                "issue": {
+                  "reason": "FailedMount",
+                  "message": "Unable to attach or mount volumes: unmounted volumes=[implementations runs], unattached volumes=[], failed to process volumes=[implementations runs]: error processing PVC ngds/implementations: failed to fetch PVC from API server: persistentvolumeclaims \"implementations\" is forbidden: User \"system:node:ngds-worker2\" cannot get resource \"persistentvolumeclaims\" in API group \"\" in the namespace \"ngds\": node: no relationship found between node 'ngds-worker2' and this object; error processing PVC ngds/runs: failed to fetch PVC from API server: persistentvolumeclaims \"runs\" is forbidden: User \"system:node:ngds-worker2\" cannot get resource \"persistentvolumeclaims\" in API group \"\" in the namespace \"ngds\": node: no relationship found between node 'ngds-worker2' and this object"
+                }
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [
+              {
+                "reason": "FailedMount",
+                "message": "Unable to attach or mount volumes: unmounted volumes=[implementations runs], unattached volumes=[], failed to process volumes=[implementations runs]: error processing PVC ngds/implementations: failed to fetch PVC from API server: persistentvolumeclaims \"implementations\" is forbidden: User \"system:node:ngds-worker2\" cannot get resource \"persistentvolumeclaims\" in API group \"\" in the namespace \"ngds\": node: no relationship found between node 'ngds-worker2' and this object; error processing PVC ngds/runs: failed to fetch PVC from API server: persistentvolumeclaims \"runs\" is forbidden: User \"system:node:ngds-worker2\" cannot get resource \"persistentvolumeclaims\" in API group \"\" in the namespace \"ngds\": node: no relationship found between node 'ngds-worker2' and this object"
+              }
+            ],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797130402.2300375,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "preparing": {
+          "first_observed_at": 1797130414.8245149,
+          "first": {
+            "status": "waiting",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797130418.0145404,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797130605.6302285,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797130608.7708154,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797130608.770814,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 1459,
+          "end_step": 1638,
+          "steps": 179
+        },
+        {
+          "id": 2,
+          "start_step": 1689,
+          "end_step": 1843,
+          "steps": 154
+        },
+        {
+          "id": 3,
+          "start_step": 1920,
+          "end_step": 2176,
+          "steps": 256
+        }
+      ]
+    }
+  ],
+  "created": 1797130381.0156505,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "exp3_stage2_calculators.v6_best:V6REXBestDetectorCalculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 750,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 750,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "record_decision_trace": false,
+    "calculator": "exp3_stage2_calculators.v6_best:V6REXBestDetectorCalculator",
+    "test_pattern_id": "pattern-9a68d48bab294c6f",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "test_pattern": {
+    "id": "pattern-9a68d48bab294c6f",
+    "name": "1",
+    "created": 1797051122.0006618,
+    "seed": 2015649301,
+    "nodes": [
+      "ngds-worker1",
+      "ngds-worker2",
+      "ngds-worker3"
+    ],
+    "events": [
+      {
+        "id": 1,
+        "node": "ngds-worker1",
+        "start_percent": 57,
+        "end_percent": 64,
+        "load_percent": 86
+      },
+      {
+        "id": 2,
+        "node": "ngds-worker2",
+        "start_percent": 66,
+        "end_percent": 72,
+        "load_percent": 74
+      },
+      {
+        "id": 3,
+        "node": "ngds-worker3",
+        "start_percent": 75,
+        "end_percent": 85,
+        "load_percent": 70
+      }
+    ],
+    "generation": {
+      "min_events": 1,
+      "max_events": 3,
+      "start_min_percent": 20,
+      "start_max_percent": 75,
+      "min_duration_percent": 6,
+      "max_duration_percent": 12,
+      "min_load_percent": 60,
+      "max_load_percent": 90
+    }
+  },
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-a1a1b7cfad0e4567-a1-rank-0-0-0-vxmfr",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-a1a1b7cfad0e4567-a1-rank-1-0-0-nmsll",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-a1a1b7cfad0e4567-a1-rank-2-0-0-kstzv",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "learning_started": 1797130418.0060446,
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2560,
+    "total_steps": 2560,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797130608.7708135,
+  "ended": 1797130608.770814,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-a1a1b7cfad0e4567",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 1.7483541399997193,
+    "total_run_seconds": 227.7551634311676,
+    "total_learning_seconds": 190.76476883888245,
+    "node_computing_time_imbalance": 3.974641814253424e-05,
+    "observed_local_work_seconds": 451.64736350004387,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2560,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 657.7646833420015,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.0015179269139340905,
+    "resource_samples": 15,
+    "resource_expected_samples": 15,
+    "gradient_sync_rank_seconds": 85.51896289913566,
+    "allocation_wait_rank_seconds": 17.38065004031523,
+    "evaluation": {
+      "accuracy": 0.9895
+    }
+  }
+}

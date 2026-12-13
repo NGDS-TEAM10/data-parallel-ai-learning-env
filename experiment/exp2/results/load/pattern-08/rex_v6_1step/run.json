@@ -1,0 +1,377 @@
+{
+  "id": "run-f4986da843aa45b8",
+  "attempt_id": "run-f4986da843aa45b8-a1",
+  "attempts": [
+    {
+      "id": "run-f4986da843aa45b8-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797096818.0815997,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797096818.0816033,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797096820.1237452,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797096823.2459364,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797096826.3864892,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-0-0-0-j6jmf",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-1-0-0-dwjlk",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-2-0-0-kmxw5",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797096841.8244917,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-0-0-0-j6jmf",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-1-0-0-dwjlk",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-2-0-0-kmxw5",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797097078.444639,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-0-0-0-j6jmf",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-1-0-0-dwjlk",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-2-0-0-kmxw5",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797097081.5556264,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-0-0-0-j6jmf",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-1-0-0-dwjlk",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-f4986da843aa45b8-a1-rank-2-0-0-kmxw5",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797097081.5556242,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 0,
+          "end_step": 252,
+          "steps": 252
+        },
+        {
+          "id": 2,
+          "start_step": 1061,
+          "end_step": 1112,
+          "steps": 51
+        },
+        {
+          "id": 3,
+          "start_step": 1339,
+          "end_step": 1365,
+          "steps": 26
+        },
+        {
+          "id": 4,
+          "start_step": 1971,
+          "end_step": 1997,
+          "steps": 26
+        },
+        {
+          "id": 5,
+          "start_step": 2199,
+          "end_step": 2224,
+          "steps": 25
+        }
+      ]
+    }
+  ],
+  "created": 1797096818.0815997,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "exp2_rex_v6.rex_v6:REXV6Calculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 768,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 768,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "calculator": "exp2_rex_v6.rex_v6:REXV6Calculator",
+    "test_pattern_id": "pattern-6068200c06205a68",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "test_pattern": {
+    "id": "pattern-6068200c06205a68",
+    "name": "8",
+    "created": 1797065232.3744729,
+    "seed": 720850088,
+    "nodes": [
+      "ngds-worker1",
+      "ngds-worker2",
+      "ngds-worker3"
+    ],
+    "events": [
+      {
+        "id": 1,
+        "node": "ngds-worker1",
+        "start_percent": 0,
+        "end_percent": 10,
+        "load_percent": 86
+      },
+      {
+        "id": 2,
+        "node": "ngds-worker1",
+        "start_percent": 42,
+        "end_percent": 44,
+        "load_percent": 78
+      },
+      {
+        "id": 3,
+        "node": "ngds-worker2",
+        "start_percent": 53,
+        "end_percent": 54,
+        "load_percent": 59
+      },
+      {
+        "id": 4,
+        "node": "ngds-worker2",
+        "start_percent": 78,
+        "end_percent": 79,
+        "load_percent": 36
+      },
+      {
+        "id": 5,
+        "node": "ngds-worker1",
+        "start_percent": 87,
+        "end_percent": 88,
+        "load_percent": 43
+      }
+    ],
+    "generation": {
+      "min_events": 5,
+      "max_events": 16,
+      "start_min_percent": 0,
+      "start_max_percent": 99,
+      "min_duration_percent": 1,
+      "max_duration_percent": 12,
+      "min_load_percent": 10,
+      "max_load_percent": 90
+    }
+  },
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-f4986da843aa45b8-a1-rank-0-0-0-j6jmf",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-f4986da843aa45b8-a1-rank-1-0-0-dwjlk",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-f4986da843aa45b8-a1-rank-2-0-0-kmxw5",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "learning_started": 1797096841.8175352,
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2528,
+    "total_steps": 2528,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797097081.5556235,
+  "ended": 1797097081.5556242,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-f4986da843aa45b8",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 1.9803173480031546,
+    "total_run_seconds": 263.47402453422546,
+    "total_learning_seconds": 239.7380883693695,
+    "node_computing_time_imbalance": 0.0006815351077612551,
+    "observed_local_work_seconds": 372.3449808782243,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2528,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 656.4149999019975,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.013255852842553154,
+    "resource_samples": 18,
+    "resource_expected_samples": 18,
+    "gradient_sync_rank_seconds": 229.4500926183755,
+    "allocation_wait_rank_seconds": 98.98648762486846,
+    "evaluation": {
+      "accuracy": 0.9893
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "source_commit": "c01e02e1f357b9ea379843bf00974431d72ede73",
+  "methods": {
+    "rex_v6_1step": "exp2_rex_v6.rex_v6:REXV6Calculator",
+    "rex_v6_4steps": "exp2_rex_v6.rex_v6:REXV6FourStepCalculator"
+  },
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 768,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "control_image": "100.117.82.27:5000/ngds/control@sha256:e0504d92c2e537d24241f8f35716917916013af4cf4d5bd1c98a1b5918ffe314",
+  "worker_image": "100.117.82.27:5000/ngds/worker-cpu@sha256:420cf848bda8a8e62785db2254124bda886a77af6635b51f98c7919b314ce8fd",
+  "pattern_ids": [
+    "pattern-40e27bdbd3df4ecc",
+    "pattern-9a68d48bab294c6f",
+    "pattern-7401dad92b20490f",
+    "pattern-c653e6f4a1005dfa",
+    "pattern-25640c89c4f25dba",
+    "pattern-7a9000d1eb4d5514",
+    "pattern-c1bb9822db735c1f",
+    "pattern-179cc9cb64435e1c",
+    "pattern-6068200c06205a68",
+    "pattern-9ea761f0caa95eb8"
+  ],
+  "source_sha256": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "_benchmark.py": "7cf455d850728a4820e734abf85dcba46d5ce1849f088f3e576434490732c6e1",
+    "rex.py": "97637de7a4006db03d665b1481bde5fb322a590a4f32be32d331679601fa956b",
+    "rex_v6.py": "6667066c88d862f837a27caba1f504c8755a9baab307f02e684dce8013c18b6c"
+  },
+  "planned_runs": 22
+}

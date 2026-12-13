@@ -1,0 +1,33 @@
+{
+  "phase": "load",
+  "pattern": "9",
+  "method": "v6_rex_profile_cubic",
+  "run_id": "run-939b9e0a73fe4beb",
+  "status": "complete",
+  "detail": null,
+  "benchmark": {
+    "run_id": "run-939b9e0a73fe4beb",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 1.7329742269939743,
+    "total_run_seconds": 202.69533491134644,
+    "total_learning_seconds": 180.66541647911072,
+    "node_computing_time_imbalance": 8.151134193238956e-05,
+    "observed_local_work_seconds": 425.2492955173948,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2528,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 630.1697030800017,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.000941104938271696,
+    "resource_samples": 14,
+    "resource_expected_samples": 14,
+    "gradient_sync_rank_seconds": 90.76258031437101,
+    "allocation_wait_rank_seconds": 16.162412419740576,
+    "evaluation": {
+      "accuracy": 0.9892
+    }
+  },
+  "reallocations": 121,
+  "valid": true
+}

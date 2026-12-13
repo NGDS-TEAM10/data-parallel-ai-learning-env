@@ -34,5 +34,4 @@ Grafana에서 학습을 제출하면 Operations가 Coordinator와 Worker의 실�
 
 ## 실험
 
-- [기록 기반 Calculator 비교](experiment/exp0_record_based_test/README.md)
-- [실제 분산 학습 비교](experiment/exp1_live_training/README.md)
+- [Exp0–Exp3 실험 방법, 테스트 패턴과 결과](experiment/README.md)

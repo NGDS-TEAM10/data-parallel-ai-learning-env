@@ -1,0 +1,33 @@
+{
+  "phase": "no-load",
+  "pattern": null,
+  "method": "fixed_batch",
+  "run_id": "run-cadb52746efb4108",
+  "status": "complete",
+  "detail": null,
+  "benchmark": {
+    "run_id": "run-cadb52746efb4108",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 0.0,
+    "total_run_seconds": 241.95713257789612,
+    "total_learning_seconds": 220.42074418067932,
+    "node_computing_time_imbalance": 0.00019016014697384982,
+    "observed_local_work_seconds": 507.86175541380544,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2528,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 703.0480848550025,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.002851060442386068,
+    "resource_samples": 16,
+    "resource_expected_samples": 16,
+    "gradient_sync_rank_seconds": 134.0597860458438,
+    "allocation_wait_rank_seconds": 0.0,
+    "evaluation": {
+      "accuracy": 0.9894
+    }
+  },
+  "reallocations": 0,
+  "valid": true
+}

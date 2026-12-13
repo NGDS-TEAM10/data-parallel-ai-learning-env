@@ -1,0 +1,42 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      320,
+      226,
+      222
+    ]
+  },
+  {
+    "step": 719,
+    "local_batch_sizes": [
+      422,
+      210,
+      136
+    ]
+  },
+  {
+    "step": 1406,
+    "local_batch_sizes": [
+      329,
+      240,
+      199
+    ]
+  },
+  {
+    "step": 1486,
+    "local_batch_sizes": [
+      346,
+      215,
+      207
+    ]
+  },
+  {
+    "step": 2284,
+    "local_batch_sizes": [
+      392,
+      210,
+      166
+    ]
+  }
+]

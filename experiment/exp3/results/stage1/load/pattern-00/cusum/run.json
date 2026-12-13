@@ -1,0 +1,490 @@
+{
+  "id": "run-4d7f6aec6ce443c1",
+  "attempt_id": "run-4d7f6aec6ce443c1-a1",
+  "attempts": [
+    {
+      "id": "run-4d7f6aec6ce443c1-a1",
+      "world_size": 3,
+      "nodes": [
+        "ngds-worker3",
+        "ngds-worker2",
+        "ngds-worker1"
+      ],
+      "started": 1797103618.2558568,
+      "progress_history": {
+        "coordinator": {
+          "first_observed_at": 1797103618.2558603,
+          "first": {
+            "status": "starting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797103621.1221395,
+          "last": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "worker_creation": {
+          "first_observed_at": 1797103624.234979,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "registration": {
+          "first_observed_at": 1797103627.355782,
+          "first": {
+            "status": "waiting",
+            "registered": [],
+            "workers": [
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "preparing": {
+          "first_observed_at": 1797103639.7790997,
+          "first": {
+            "status": "waiting",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "training": {
+          "first_observed_at": 1797103642.9060016,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        },
+        "finishing": {
+          "first_observed_at": 1797103846.3569837,
+          "first": {
+            "status": "running",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Running"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Running"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          },
+          "last_observed_at": 1797103852.665295,
+          "last": {
+            "status": "complete",
+            "registered": [
+              0,
+              1,
+              2
+            ],
+            "workers": [
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+                "node": "ngds-worker3",
+                "rank": 0,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+                "node": "ngds-worker2",
+                "rank": 1,
+                "phase": "Succeeded"
+              },
+              {
+                "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+                "node": "ngds-worker1",
+                "rank": 2,
+                "phase": "Succeeded"
+              }
+            ],
+            "issues": [],
+            "observation_error": null,
+            "detail": null
+          }
+        }
+      },
+      "ended": 1797103852.665294,
+      "test_pattern_observed": [
+        {
+          "id": 1,
+          "start_step": 230,
+          "end_step": 716,
+          "steps": 486
+        },
+        {
+          "id": 2,
+          "start_step": 1408,
+          "end_step": 1536,
+          "steps": 128
+        },
+        {
+          "id": 3,
+          "start_step": 1740,
+          "end_step": 1894,
+          "steps": 154
+        },
+        {
+          "id": 4,
+          "start_step": 1920,
+          "end_step": 1971,
+          "steps": 51
+        },
+        {
+          "id": 5,
+          "start_step": 1996,
+          "end_step": 2022,
+          "steps": 26
+        },
+        {
+          "id": 6,
+          "start_step": 2048,
+          "end_step": 2073,
+          "steps": 25
+        },
+        {
+          "id": 7,
+          "start_step": 2099,
+          "end_step": 2124,
+          "steps": 25
+        },
+        {
+          "id": 8,
+          "start_step": 2150,
+          "end_step": 2176,
+          "steps": 26
+        },
+        {
+          "id": 9,
+          "start_step": 2201,
+          "end_step": 2227,
+          "steps": 26
+        },
+        {
+          "id": 10,
+          "start_step": 2252,
+          "end_step": 2278,
+          "steps": 26
+        },
+        {
+          "id": 11,
+          "start_step": 2304,
+          "end_step": 2508,
+          "steps": 204
+        }
+      ]
+    }
+  ],
+  "created": 1797103618.2558568,
+  "task": "worker.tasks.mnist_task:MNISTTask",
+  "calculator": "exp3_calculators.exp1_live_calculators.rex_cusum:REXCUSUMCalculator",
+  "device": "cpu",
+  "epochs": 32,
+  "global_batch_size": 750,
+  "nodes": [
+    "ngds-worker3",
+    "ngds-worker2",
+    "ngds-worker1"
+  ],
+  "registered": [
+    0,
+    1,
+    2
+  ],
+  "status": "complete",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 750,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "record_decision_trace": false,
+    "calculator": "exp3_calculators.exp1_live_calculators.rex_cusum:REXCUSUMCalculator",
+    "test_pattern_id": "pattern-40e27bdbd3df4ecc",
+    "worker_threads": 1,
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "test_pattern": {
+    "id": "pattern-40e27bdbd3df4ecc",
+    "name": "0",
+    "created": 1797051112.2143488,
+    "seed": 2143460106,
+    "nodes": [
+      "ngds-worker1",
+      "ngds-worker2",
+      "ngds-worker3"
+    ],
+    "events": [
+      {
+        "id": 1,
+        "node": "ngds-worker3",
+        "start_percent": 9,
+        "end_percent": 28,
+        "load_percent": 37
+      },
+      {
+        "id": 2,
+        "node": "ngds-worker3",
+        "start_percent": 55,
+        "end_percent": 60,
+        "load_percent": 77
+      },
+      {
+        "id": 3,
+        "node": "ngds-worker2",
+        "start_percent": 68,
+        "end_percent": 74,
+        "load_percent": 16
+      },
+      {
+        "id": 4,
+        "node": "ngds-worker1",
+        "start_percent": 75,
+        "end_percent": 77,
+        "load_percent": 24
+      },
+      {
+        "id": 5,
+        "node": "ngds-worker3",
+        "start_percent": 78,
+        "end_percent": 79,
+        "load_percent": 87
+      },
+      {
+        "id": 6,
+        "node": "ngds-worker3",
+        "start_percent": 80,
+        "end_percent": 81,
+        "load_percent": 22
+      },
+      {
+        "id": 7,
+        "node": "ngds-worker2",
+        "start_percent": 82,
+        "end_percent": 83,
+        "load_percent": 29
+      },
+      {
+        "id": 8,
+        "node": "ngds-worker2",
+        "start_percent": 84,
+        "end_percent": 85,
+        "load_percent": 54
+      },
+      {
+        "id": 9,
+        "node": "ngds-worker1",
+        "start_percent": 86,
+        "end_percent": 87,
+        "load_percent": 83
+      },
+      {
+        "id": 10,
+        "node": "ngds-worker1",
+        "start_percent": 88,
+        "end_percent": 89,
+        "load_percent": 42
+      },
+      {
+        "id": 11,
+        "node": "ngds-worker2",
+        "start_percent": 90,
+        "end_percent": 98,
+        "load_percent": 67
+      }
+    ],
+    "generation": {
+      "min_events": 5,
+      "max_events": 16,
+      "start_min_percent": 0,
+      "start_max_percent": 90,
+      "min_duration_percent": 1,
+      "max_duration_percent": 24,
+      "min_load_percent": 10,
+      "max_load_percent": 90
+    }
+  },
+  "progress": {
+    "phase": "finishing",
+    "workers": [
+      {
+        "name": "run-4d7f6aec6ce443c1-a1-rank-0-0-0-rn7qz",
+        "node": "ngds-worker3",
+        "rank": 0,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-4d7f6aec6ce443c1-a1-rank-1-0-0-gg89n",
+        "node": "ngds-worker2",
+        "rank": 1,
+        "phase": "Succeeded"
+      },
+      {
+        "name": "run-4d7f6aec6ce443c1-a1-rank-2-0-0-nlxr2",
+        "node": "ngds-worker1",
+        "rank": 2,
+        "phase": "Succeeded"
+      }
+    ],
+    "issues": [],
+    "observation_error": null
+  },
+  "learning_started": 1797103642.8930068,
+  "training_progress": {
+    "epoch": 32,
+    "completed_steps": 2560,
+    "total_steps": 2560,
+    "remaining_seconds": 0.0
+  },
+  "learning_ended": 1797103852.6652932,
+  "ended": 1797103852.665294,
+  "cleanup_pending": false,
+  "benchmark": {
+    "run_id": "run-4d7f6aec6ce443c1",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 1.6373163429962005,
+    "total_run_seconds": 234.40943717956543,
+    "total_learning_seconds": 209.7722864151001,
+    "node_computing_time_imbalance": 0.00011073982483048741,
+    "observed_local_work_seconds": 441.1644355164026,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2560,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 640.7416739160016,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.002482214455447267,
+    "resource_samples": 16,
+    "resource_expected_samples": 16,
+    "gradient_sync_rank_seconds": 94.68722155393334,
+    "allocation_wait_rank_seconds": 73.75523947778129,
+    "evaluation": {
+      "accuracy": 0.9895
+    }
+  }
+}

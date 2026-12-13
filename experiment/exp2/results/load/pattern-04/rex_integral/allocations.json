@@ -1,0 +1,170 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      339,
+      215,
+      214
+    ]
+  },
+  {
+    "step": 87,
+    "local_batch_sizes": [
+      371,
+      170,
+      227
+    ]
+  },
+  {
+    "step": 95,
+    "local_batch_sizes": [
+      413,
+      139,
+      216
+    ]
+  },
+  {
+    "step": 111,
+    "local_batch_sizes": [
+      363,
+      193,
+      212
+    ]
+  },
+  {
+    "step": 119,
+    "local_batch_sizes": [
+      393,
+      151,
+      224
+    ]
+  },
+  {
+    "step": 334,
+    "local_batch_sizes": [
+      373,
+      194,
+      201
+    ]
+  },
+  {
+    "step": 466,
+    "local_batch_sizes": [
+      434,
+      210,
+      124
+    ]
+  },
+  {
+    "step": 522,
+    "local_batch_sizes": [
+      428,
+      235,
+      105
+    ]
+  },
+  {
+    "step": 561,
+    "local_batch_sizes": [
+      380,
+      210,
+      178
+    ]
+  },
+  {
+    "step": 769,
+    "local_batch_sizes": [
+      279,
+      251,
+      238
+    ]
+  },
+  {
+    "step": 777,
+    "local_batch_sizes": [
+      251,
+      261,
+      256
+    ]
+  },
+  {
+    "step": 809,
+    "local_batch_sizes": [
+      325,
+      223,
+      220
+    ]
+  },
+  {
+    "step": 895,
+    "local_batch_sizes": [
+      365,
+      225,
+      178
+    ]
+  },
+  {
+    "step": 946,
+    "local_batch_sizes": [
+      368,
+      203,
+      197
+    ]
+  },
+  {
+    "step": 1100,
+    "local_batch_sizes": [
+      389,
+      220,
+      159
+    ]
+  },
+  {
+    "step": 1178,
+    "local_batch_sizes": [
+      347,
+      219,
+      202
+    ]
+  },
+  {
+    "step": 1252,
+    "local_batch_sizes": [
+      372,
+      184,
+      212
+    ]
+  },
+  {
+    "step": 1399,
+    "local_batch_sizes": [
+      395,
+      222,
+      151
+    ]
+  },
+  {
+    "step": 1714,
+    "local_batch_sizes": [
+      374,
+      200,
+      194
+    ]
+  },
+  {
+    "step": 1755,
+    "local_batch_sizes": [
+      428,
+      215,
+      125
+    ]
+  },
+  {
+    "step": 1779,
+    "local_batch_sizes": [
+      370,
+      209,
+      189
+    ]
+  }
+]

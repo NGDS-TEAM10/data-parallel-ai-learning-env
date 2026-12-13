@@ -1,0 +1,78 @@
+{
+  "rule": "Prefer a majority of load wins and at most 5% unloaded overhead; then maximize median paired improvement.",
+  "exploratory": false,
+  "winner": {
+    "method": "rex_v6_4step_evaluation",
+    "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6FourStepEvaluationCalculator",
+    "median_load_improvement_pct": 28.364814194259594,
+    "mean_load_improvement_pct": 29.847484365849915,
+    "load_wins": 10,
+    "no_load_overhead_pct": -27.425903065287837,
+    "eligible": true
+  },
+  "candidates": [
+    {
+      "method": "rex_v6_4step_evaluation",
+      "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6FourStepEvaluationCalculator",
+      "median_load_improvement_pct": 28.364814194259594,
+      "mean_load_improvement_pct": 29.847484365849915,
+      "load_wins": 10,
+      "no_load_overhead_pct": -27.425903065287837,
+      "eligible": true
+    },
+    {
+      "method": "integral",
+      "calculator": "exp3_calculators.exp1_live_calculators.rex_integral:REXIntegralCalculator",
+      "median_load_improvement_pct": 21.787699595256807,
+      "mean_load_improvement_pct": 23.720611671303914,
+      "load_wins": 10,
+      "no_load_overhead_pct": -22.201931947436563,
+      "eligible": true
+    },
+    {
+      "method": "rex_v6_1step",
+      "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6Calculator",
+      "median_load_improvement_pct": 21.737179345938156,
+      "mean_load_improvement_pct": 23.86381811338473,
+      "load_wins": 10,
+      "no_load_overhead_pct": -20.956204750544916,
+      "eligible": true
+    },
+    {
+      "method": "cusum",
+      "calculator": "exp3_calculators.exp1_live_calculators.rex_cusum:REXCUSUMCalculator",
+      "median_load_improvement_pct": 21.131741130983087,
+      "mean_load_improvement_pct": 22.445000116196095,
+      "load_wins": 10,
+      "no_load_overhead_pct": -22.312560123195862,
+      "eligible": true
+    },
+    {
+      "method": "rex_v6_4steps",
+      "calculator": "exp3_calculators.exp2_rex_v6.rex_v6:REXV6FourStepCalculator",
+      "median_load_improvement_pct": 20.743382367594396,
+      "mean_load_improvement_pct": 23.551613375995846,
+      "load_wins": 10,
+      "no_load_overhead_pct": -22.12153461534369,
+      "eligible": true
+    },
+    {
+      "method": "confirmed",
+      "calculator": "exp3_calculators.exp1_live_calculators.rex_confirmed:REXConfirmedCalculator",
+      "median_load_improvement_pct": 20.4730019222717,
+      "mean_load_improvement_pct": 22.092848868014443,
+      "load_wins": 10,
+      "no_load_overhead_pct": -21.00570976175321,
+      "eligible": true
+    },
+    {
+      "method": "periodic",
+      "calculator": "exp3_calculators.exp1_live_calculators.rex_periodic:REXPeriodicCalculator",
+      "median_load_improvement_pct": 19.953789876149088,
+      "mean_load_improvement_pct": 21.487573548860016,
+      "load_wins": 10,
+      "no_load_overhead_pct": -22.330737348544673,
+      "eligible": true
+    }
+  ]
+}

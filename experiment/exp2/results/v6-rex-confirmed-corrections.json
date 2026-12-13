@@ -1,0 +1,43 @@
+{
+  "methods": {
+    "v6_confirmed_one_step_correction": "v6_rex_confirmed_correction_variants_upload:V6REXConfirmedOneStepCorrectionCalculator",
+    "v6_confirmed_no_correction": "v6_rex_confirmed_correction_variants_upload:V6REXConfirmedNoCorrectionCalculator"
+  },
+  "source_sha256": "86bd23c4df1a74704283d329af7e37c74a49fe8d40f71e393ae78fdec002fd91",
+  "settings": {
+    "task": "worker.tasks.mnist_task:MNISTTask",
+    "device": "cpu",
+    "epochs": 32,
+    "global_batch_size": 768,
+    "checkpoint_enabled": false,
+    "nodes": [
+      "ngds-worker3",
+      "ngds-worker2",
+      "ngds-worker1"
+    ],
+    "node_resources": {
+      "ngds-worker3": {
+        "worker_cpu_cores": 3,
+        "worker_memory_mib": 1024,
+        "worker_threads": 3
+      },
+      "ngds-worker2": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      },
+      "ngds-worker1": {
+        "worker_cpu_cores": 1,
+        "worker_memory_mib": 1024,
+        "worker_threads": 1
+      }
+    }
+  },
+  "control_image": "100.117.82.27:5000/ngds/control@sha256:e0504d92c2e537d24241f8f35716917916013af4cf4d5bd1c98a1b5918ffe314",
+  "worker_image": "100.117.82.27:5000/ngds/worker-cpu@sha256:420cf848bda8a8e62785db2254124bda886a77af6635b51f98c7919b314ce8fd",
+  "pattern_ids": [
+    "pattern-40e27bdbd3df4ecc"
+  ],
+  "planned_runs": 2,
+  "no_load": false
+}

@@ -1,0 +1,265 @@
+sample 1797096420 2026-12-12T17:27:00Z
+CPU usage: 53.95% user, 12.1% sys, 34.3% idle 
+PhysMem: 15G used (2491M wired, 7562M compressor), 81M unused.
+VM: 286T vsize, 57G framework vsize, 4149075(156) swapins, 5210123(0) swapouts.
+Load Avg: 9.30, 8.47, 8.72 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6754.31M  free = 1437.69M  (encrypted)
+sample 1797096432 2026-12-12T17:27:12Z
+CPU usage: 55.37% user, 11.11% sys, 33.51% idle 
+PhysMem: 15G used (2602M wired, 7713M compressor), 83M unused.
+VM: 287T vsize, 57G framework vsize, 4149519(0) swapins, 5210123(0) swapouts.
+Load Avg: 9.31, 8.50, 8.73 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6754.31M  free = 1437.69M  (encrypted)
+sample 1797096443 2026-12-12T17:27:23Z
+CPU usage: 53.18% user, 10.63% sys, 36.18% idle 
+PhysMem: 15G used (2363M wired, 7442M compressor), 97M unused.
+VM: 289T vsize, 57G framework vsize, 4150703(296) swapins, 5219747(0) swapouts.
+Load Avg: 9.38, 8.55, 8.75 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6888.69M  free = 1303.31M  (encrypted)
+sample 1797096455 2026-12-12T17:27:35Z
+CPU usage: 48.90% user, 7.50% sys, 43.58% idle 
+PhysMem: 15G used (2464M wired, 7556M compressor), 78M unused.
+VM: 289T vsize, 57G framework vsize, 4151856(68) swapins, 5219747(0) swapouts.
+Load Avg: 9.61, 8.63, 8.77 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6864.69M  free = 1327.31M  (encrypted)
+sample 1797096467 2026-12-12T17:27:47Z
+CPU usage: 66.27% user, 6.56% sys, 27.16% idle 
+PhysMem: 15G used (2487M wired, 7548M compressor), 85M unused.
+VM: 287T vsize, 57G framework vsize, 4152727(24) swapins, 5219747(0) swapouts.
+Load Avg: 9.86, 8.71, 8.80 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6856.69M  free = 1335.31M  (encrypted)
+sample 1797096478 2026-12-12T17:27:58Z
+CPU usage: 63.40% user, 33.5% sys, 3.53% idle 
+PhysMem: 15G used (2725M wired, 7841M compressor), 94M unused.
+VM: 285T vsize, 57G framework vsize, 4156197(319) swapins, 5225103(5356) swapouts.
+Load Avg: 11.61, 9.15, 8.95 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6892.38M  free = 1299.62M  (encrypted)
+sample 1797096490 2026-12-12T17:28:10Z
+CPU usage: 54.9% user, 12.78% sys, 33.12% idle 
+PhysMem: 15G used (2371M wired, 7615M compressor), 130M unused.
+VM: 286T vsize, 57G framework vsize, 4160171(224) swapins, 5227435(0) swapouts.
+Load Avg: 11.31, 9.16, 8.96 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6856.81M  free = 1335.19M  (encrypted)
+sample 1797096502 2026-12-12T17:28:22Z
+CPU usage: 16.77% user, 8.34% sys, 74.88% idle 
+PhysMem: 15G used (2282M wired, 7494M compressor), 89M unused.
+VM: 286T vsize, 57G framework vsize, 4163567(64) swapins, 5227435(0) swapouts.
+Load Avg: 11.50, 9.27, 9.00 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6800.81M  free = 1391.19M  (encrypted)
+sample 1797096524 2026-12-12T17:28:44Z
+CPU usage: 17.69% user, 7.45% sys, 74.84% idle 
+PhysMem: 15G used (2193M wired, 7539M compressor), 79M unused.
+VM: 285T vsize, 57G framework vsize, 4164211(24) swapins, 5227435(0) swapouts.
+Load Avg: 8.38, 8.72, 8.81 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6792.81M  free = 1399.19M  (encrypted)
+VirtualBox processes: 4; process CPU total: 84.9%
+sample 1797096535 2026-12-12T17:28:55Z
+CPU usage: 15.8% user, 10.56% sys, 74.34% idle 
+PhysMem: 15G used (2222M wired, 7594M compressor), 92M unused.
+VM: 285T vsize, 57G framework vsize, 4165170(32) swapins, 5227435(0) swapouts.
+Load Avg: 7.56, 8.53, 8.74 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6784.81M  free = 1407.19M  (encrypted)
+VirtualBox processes: 4; process CPU total: 76.9%
+sample 1797096547 2026-12-12T17:29:07Z
+CPU usage: 43.24% user, 21.75% sys, 34.99% idle 
+PhysMem: 15G used (2397M wired, 7596M compressor), 75M unused.
+VM: 285T vsize, 57G framework vsize, 4168144(112) swapins, 5227435(0) swapouts.
+Load Avg: 6.55, 8.28, 8.65 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6736.81M  free = 1455.19M  (encrypted)
+VirtualBox processes: 4; process CPU total: 399.0%
+sample 1797096558 2026-12-12T17:29:18Z
+CPU usage: 19.46% user, 15.63% sys, 64.89% idle 
+PhysMem: 15G used (2490M wired, 7953M compressor), 98M unused.
+VM: 286T vsize, 57G framework vsize, 4169476(4) swapins, 5232295(0) swapouts.
+Load Avg: 5.96, 8.07, 8.57 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6796.75M  free = 1395.25M  (encrypted)
+VirtualBox processes: 4; process CPU total: 108.3%
+sample 1797096570 2026-12-12T17:29:30Z
+CPU usage: 59.85% user, 14.89% sys, 25.24% idle 
+PhysMem: 15G used (2466M wired, 7610M compressor), 113M unused.
+VM: 289T vsize, 57G framework vsize, 4174504(112) swapins, 5247159(0) swapouts.
+Load Avg: 6.81, 8.18, 8.60 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6941.00M  free = 1251.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 511.8%
+sample 1797096582 2026-12-12T17:29:42Z
+CPU usage: 66.78% user, 12.95% sys, 20.25% idle 
+PhysMem: 15G used (2402M wired, 7666M compressor), 90M unused.
+VM: 288T vsize, 57G framework vsize, 4179195(16) swapins, 5247159(0) swapouts.
+Load Avg: 7.21, 8.23, 8.61 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6877.00M  free = 1315.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 606.8%
+sample 1797096594 2026-12-12T17:29:54Z
+CPU usage: 66.12% user, 12.7% sys, 21.79% idle 
+PhysMem: 15G used (2192M wired, 7593M compressor), 83M unused.
+VM: 288T vsize, 57G framework vsize, 4179742(4) swapins, 5247159(0) swapouts.
+Load Avg: 8.40, 8.44, 8.68 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6869.00M  free = 1323.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 611.5%
+sample 1797096605 2026-12-12T17:30:05Z
+CPU usage: 64.54% user, 9.81% sys, 25.63% idle 
+PhysMem: 15G used (2180M wired, 7675M compressor), 78M unused.
+VM: 285T vsize, 57G framework vsize, 4180097(28) swapins, 5247159(0) swapouts.
+Load Avg: 8.57, 8.48, 8.69 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6861.00M  free = 1331.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 582.2%
+sample 1797096617 2026-12-12T17:30:17Z
+CPU usage: 65.42% user, 8.91% sys, 25.65% idle 
+PhysMem: 15G used (2446M wired, 7745M compressor), 81M unused.
+VM: 285T vsize, 57G framework vsize, 4180569(28) swapins, 5247159(0) swapouts.
+Load Avg: 8.95, 8.56, 8.72 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6853.00M  free = 1339.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 593.9%
+sample 1797096629 2026-12-12T17:30:29Z
+CPU usage: 62.45% user, 11.72% sys, 25.81% idle 
+PhysMem: 15G used (2446M wired, 7692M compressor), 99M unused.
+VM: 285T vsize, 57G framework vsize, 4180865(28) swapins, 5247159(0) swapouts.
+Load Avg: 9.35, 8.67, 8.76 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6845.00M  free = 1347.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 555.9%
+sample 1797096640 2026-12-12T17:30:40Z
+CPU usage: 62.19% user, 12.60% sys, 25.20% idle 
+PhysMem: 15G used (2496M wired, 7736M compressor), 85M unused.
+VM: 285T vsize, 57G framework vsize, 4181237(16) swapins, 5247159(0) swapouts.
+Load Avg: 9.21, 8.67, 8.75 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6845.00M  free = 1347.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 575.9%
+sample 1797096652 2026-12-12T17:30:52Z
+CPU usage: 60.88% user, 11.56% sys, 27.55% idle 
+PhysMem: 15G used (2436M wired, 7689M compressor), 85M unused.
+VM: 284T vsize, 57G framework vsize, 4181601(36) swapins, 5247159(0) swapouts.
+Load Avg: 8.88, 8.61, 8.73 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6829.00M  free = 1363.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 533.9%
+sample 1797096664 2026-12-12T17:31:04Z
+CPU usage: 61.93% user, 12.11% sys, 25.94% idle 
+PhysMem: 15G used (2544M wired, 7646M compressor), 80M unused.
+VM: 284T vsize, 57G framework vsize, 4181773(84) swapins, 5247159(0) swapouts.
+Load Avg: 8.70, 8.58, 8.72 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6829.00M  free = 1363.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 565.2%
+sample 1797096675 2026-12-12T17:31:15Z
+CPU usage: 67.71% user, 13.34% sys, 18.93% idle 
+PhysMem: 15G used (2587M wired, 7797M compressor), 80M unused.
+VM: 284T vsize, 57G framework vsize, 4181973(4) swapins, 5247159(0) swapouts.
+Load Avg: 8.74, 8.60, 8.72 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6821.00M  free = 1371.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 596.0%
+sample 1797096687 2026-12-12T17:31:27Z
+CPU usage: 58.40% user, 10.75% sys, 30.83% idle 
+PhysMem: 15G used (2180M wired, 7695M compressor), 89M unused.
+VM: 286T vsize, 57G framework vsize, 4182749(12) swapins, 5247159(0) swapouts.
+Load Avg: 9.08, 8.68, 8.75 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6813.00M  free = 1379.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 566.0%
+sample 1797096699 2026-12-12T17:31:39Z
+CPU usage: 60.21% user, 8.90% sys, 30.88% idle 
+PhysMem: 15G used (2183M wired, 7638M compressor), 84M unused.
+VM: 286T vsize, 57G framework vsize, 4183076(8) swapins, 5247159(0) swapouts.
+Load Avg: 9.30, 8.75, 8.77 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6813.00M  free = 1379.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 555.2%
+sample 1797096711 2026-12-12T17:31:51Z
+CPU usage: 58.4% user, 16.45% sys, 25.49% idle 
+PhysMem: 15G used (2479M wired, 7613M compressor), 89M unused.
+VM: 286T vsize, 57G framework vsize, 4183843(16) swapins, 5247159(0) swapouts.
+Load Avg: 8.94, 8.70, 8.75 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6797.00M  free = 1395.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 534.9%
+sample 1797096722 2026-12-12T17:32:02Z
+CPU usage: 54.70% user, 11.48% sys, 33.81% idle 
+PhysMem: 15G used (2469M wired, 7753M compressor), 86M unused.
+VM: 286T vsize, 57G framework vsize, 4184055(4) swapins, 5247159(0) swapouts.
+Load Avg: 8.65, 8.64, 8.73 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6797.00M  free = 1395.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 489.0%
+sample 1797096734 2026-12-12T17:32:14Z
+CPU usage: 56.30% user, 10.27% sys, 33.42% idle 
+PhysMem: 15G used (2412M wired, 7751M compressor), 93M unused.
+VM: 287T vsize, 57G framework vsize, 4184631(0) swapins, 5247159(0) swapouts.
+Load Avg: 8.28, 8.56, 8.70 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6797.00M  free = 1395.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 538.3%
+sample 1797096746 2026-12-12T17:32:26Z
+CPU usage: 61.91% user, 10.28% sys, 27.79% idle 
+PhysMem: 15G used (2188M wired, 7803M compressor), 96M unused.
+VM: 285T vsize, 57G framework vsize, 4184811(4) swapins, 5247159(0) swapouts.
+Load Avg: 8.63, 8.62, 8.72 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6797.00M  free = 1395.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 531.4%
+sample 1797096758 2026-12-12T17:32:38Z
+CPU usage: 57.82% user, 8.5% sys, 34.12% idle 
+PhysMem: 15G used (2283M wired, 7626M compressor), 76M unused.
+VM: 284T vsize, 57G framework vsize, 4185179(0) swapins, 5247159(0) swapouts.
+Load Avg: 8.37, 8.57, 8.70 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6789.00M  free = 1403.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 533.8%
+sample 1797096769 2026-12-12T17:32:49Z
+CPU usage: 39.20% user, 19.24% sys, 41.54% idle 
+PhysMem: 15G used (2208M wired, 7476M compressor), 103M unused.
+VM: 284T vsize, 57G framework vsize, 4185223(4) swapins, 5247159(0) swapouts.
+Load Avg: 8.43, 8.57, 8.70 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6773.00M  free = 1419.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 382.9%
+sample 1797096781 2026-12-12T17:33:01Z
+CPU usage: 15.13% user, 5.76% sys, 79.9% idle 
+PhysMem: 15G used (2163M wired, 7554M compressor), 94M unused.
+VM: 284T vsize, 57G framework vsize, 4185474(8) swapins, 5247159(0) swapouts.
+Load Avg: 7.54, 8.37, 8.63 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6765.00M  free = 1427.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 78.4%
+sample 1797096792 2026-12-12T17:33:12Z
+CPU usage: 14.32% user, 7.89% sys, 77.77% idle 
+PhysMem: 15G used (2511M wired, 7706M compressor), 83M unused.
+VM: 284T vsize, 57G framework vsize, 4185594(4) swapins, 5247159(0) swapouts.
+Load Avg: 7.05, 8.24, 8.58 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6757.00M  free = 1435.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 78.1%
+sample 1797096804 2026-12-12T17:33:24Z
+CPU usage: 14.79% user, 5.56% sys, 79.64% idle 
+PhysMem: 15G used (2235M wired, 7618M compressor), 83M unused.
+VM: 284T vsize, 57G framework vsize, 4185678(20) swapins, 5247159(0) swapouts.
+Load Avg: 5.99, 7.95, 8.47 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6757.00M  free = 1435.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 80.8%
+sample 1797096816 2026-12-12T17:33:36Z
+CPU usage: 19.90% user, 4.67% sys, 75.41% idle 
+PhysMem: 15G used (2174M wired, 7477M compressor), 90M unused.
+VM: 284T vsize, 57G framework vsize, 4185798(20) swapins, 5247159(0) swapouts.
+Load Avg: 5.47, 7.77, 8.40 
+hw.logicalcpu: 10
+vm.swapusage: total = 8192.00M  used = 6757.00M  free = 1435.00M  (encrypted)
+VirtualBox processes: 4; process CPU total: 138.8%
+sample 1797096827 2026-12-12T17:33:47Z

@@ -1,0 +1,66 @@
+[
+  {
+    "step": 0,
+    "local_batch_sizes": [
+      341,
+      207,
+      202
+    ]
+  },
+  {
+    "step": 103,
+    "local_batch_sizes": [
+      353,
+      173,
+      224
+    ]
+  },
+  {
+    "step": 167,
+    "local_batch_sizes": [
+      367,
+      146,
+      237
+    ]
+  },
+  {
+    "step": 337,
+    "local_batch_sizes": [
+      335,
+      205,
+      210
+    ]
+  },
+  {
+    "step": 465,
+    "local_batch_sizes": [
+      381,
+      232,
+      137
+    ]
+  },
+  {
+    "step": 593,
+    "local_batch_sizes": [
+      350,
+      202,
+      198
+    ]
+  },
+  {
+    "step": 929,
+    "local_batch_sizes": [
+      371,
+      219,
+      160
+    ]
+  },
+  {
+    "step": 1858,
+    "local_batch_sizes": [
+      316,
+      214,
+      220
+    ]
+  }
+]

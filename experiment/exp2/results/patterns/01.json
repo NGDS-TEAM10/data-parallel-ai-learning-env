@@ -1,0 +1,44 @@
+{
+  "id": "pattern-9a68d48bab294c6f",
+  "name": "1",
+  "created": 1797051122.0006618,
+  "seed": 2015649301,
+  "nodes": [
+    "ngds-worker1",
+    "ngds-worker2",
+    "ngds-worker3"
+  ],
+  "events": [
+    {
+      "id": 1,
+      "node": "ngds-worker1",
+      "start_percent": 57,
+      "end_percent": 64,
+      "load_percent": 86
+    },
+    {
+      "id": 2,
+      "node": "ngds-worker2",
+      "start_percent": 66,
+      "end_percent": 72,
+      "load_percent": 74
+    },
+    {
+      "id": 3,
+      "node": "ngds-worker3",
+      "start_percent": 75,
+      "end_percent": 85,
+      "load_percent": 70
+    }
+  ],
+  "generation": {
+    "min_events": 1,
+    "max_events": 3,
+    "start_min_percent": 20,
+    "start_max_percent": 75,
+    "min_duration_percent": 6,
+    "max_duration_percent": 12,
+    "min_load_percent": 60,
+    "max_load_percent": 90
+  }
+}

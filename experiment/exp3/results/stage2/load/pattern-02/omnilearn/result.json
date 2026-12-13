@@ -1,0 +1,33 @@
+{
+  "phase": "load",
+  "pattern": "2",
+  "method": "omnilearn",
+  "run_id": "run-6e11d9a263754fa0",
+  "status": "complete",
+  "detail": null,
+  "benchmark": {
+    "run_id": "run-6e11d9a263754fa0",
+    "quality": "COMPLETE",
+    "learning_prep_seconds": 0.0,
+    "total_run_seconds": 241.5747308731079,
+    "total_learning_seconds": 209.6630735397339,
+    "node_computing_time_imbalance": 0.00036777081335536267,
+    "observed_local_work_seconds": 467.160963508999,
+    "processed_samples": 1920000,
+    "replayed_samples": 0,
+    "observed_iterations": 2560,
+    "telemetry_failures": 0,
+    "total_computing_load_core_seconds": 647.9018022010017,
+    "computing_load_scope": "Worker process CPU time, training iterations only",
+    "node_load_imbalance": 0.004179448996726557,
+    "resource_samples": 16,
+    "resource_expected_samples": 16,
+    "gradient_sync_rank_seconds": 138.57159046945162,
+    "allocation_wait_rank_seconds": 1.1018272718938533,
+    "evaluation": {
+      "accuracy": 0.9895
+    }
+  },
+  "reallocations": 9,
+  "valid": true
+}

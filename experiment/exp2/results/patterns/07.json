@@ -1,0 +1,128 @@
+{
+  "id": "pattern-179cc9cb64435e1c",
+  "name": "7",
+  "created": 1797065232.374342,
+  "seed": 313818889,
+  "nodes": [
+    "ngds-worker1",
+    "ngds-worker2",
+    "ngds-worker3"
+  ],
+  "events": [
+    {
+      "id": 1,
+      "node": "ngds-worker1",
+      "start_percent": 0,
+      "end_percent": 2,
+      "load_percent": 56
+    },
+    {
+      "id": 2,
+      "node": "ngds-worker1",
+      "start_percent": 7,
+      "end_percent": 9,
+      "load_percent": 34
+    },
+    {
+      "id": 3,
+      "node": "ngds-worker1",
+      "start_percent": 14,
+      "end_percent": 15,
+      "load_percent": 15
+    },
+    {
+      "id": 4,
+      "node": "ngds-worker2",
+      "start_percent": 20,
+      "end_percent": 21,
+      "load_percent": 26
+    },
+    {
+      "id": 5,
+      "node": "ngds-worker3",
+      "start_percent": 27,
+      "end_percent": 28,
+      "load_percent": 90
+    },
+    {
+      "id": 6,
+      "node": "ngds-worker1",
+      "start_percent": 36,
+      "end_percent": 37,
+      "load_percent": 22
+    },
+    {
+      "id": 7,
+      "node": "ngds-worker2",
+      "start_percent": 38,
+      "end_percent": 39,
+      "load_percent": 39
+    },
+    {
+      "id": 8,
+      "node": "ngds-worker3",
+      "start_percent": 44,
+      "end_percent": 45,
+      "load_percent": 18
+    },
+    {
+      "id": 9,
+      "node": "ngds-worker3",
+      "start_percent": 50,
+      "end_percent": 51,
+      "load_percent": 10
+    },
+    {
+      "id": 10,
+      "node": "ngds-worker1",
+      "start_percent": 57,
+      "end_percent": 58,
+      "load_percent": 12
+    },
+    {
+      "id": 11,
+      "node": "ngds-worker3",
+      "start_percent": 65,
+      "end_percent": 66,
+      "load_percent": 22
+    },
+    {
+      "id": 12,
+      "node": "ngds-worker1",
+      "start_percent": 72,
+      "end_percent": 73,
+      "load_percent": 16
+    },
+    {
+      "id": 13,
+      "node": "ngds-worker1",
+      "start_percent": 77,
+      "end_percent": 78,
+      "load_percent": 51
+    },
+    {
+      "id": 14,
+      "node": "ngds-worker3",
+      "start_percent": 84,
+      "end_percent": 85,
+      "load_percent": 10
+    },
+    {
+      "id": 15,
+      "node": "ngds-worker3",
+      "start_percent": 89,
+      "end_percent": 98,
+      "load_percent": 88
+    }
+  ],
+  "generation": {
+    "min_events": 5,
+    "max_events": 16,
+    "start_min_percent": 0,
+    "start_max_percent": 99,
+    "min_duration_percent": 1,
+    "max_duration_percent": 12,
+    "min_load_percent": 10,
+    "max_load_percent": 90
+  }
+}

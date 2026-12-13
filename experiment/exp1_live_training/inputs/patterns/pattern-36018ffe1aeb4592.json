@@ -1,0 +1,28 @@
+{
+  "id": "pattern-36018ffe1aeb4592",
+  "name": "MNIST CPU 경합 · 방법론 9종",
+  "created": 1796988153.728514,
+  "seed": 12,
+  "load_percent": 100,
+  "nodes": [
+    "ngds-gpu-mobile",
+    "ngds-gpu-server",
+    "ngds-worker1",
+    "ngds-worker2",
+    "ngds-worker3"
+  ],
+  "events": [
+    {
+      "id": 1,
+      "node": "ngds-worker3",
+      "start_percent": 31,
+      "end_percent": 45
+    },
+    {
+      "id": 2,
+      "node": "ngds-worker1",
+      "start_percent": 59,
+      "end_percent": 73
+    }
+  ]
+}

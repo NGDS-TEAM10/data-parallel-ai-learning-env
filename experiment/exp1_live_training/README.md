@@ -62,3 +62,11 @@ python3 experiment/exp1_live_training/analyze_test_pattern.py \
 ```
 
 판정은 패턴에 기록된 노드와 전체 스텝으로 계산한 구간이 rank별 저널의 실제 적용 구간과 일치하는지 확인한다. `pattern-comparison.csv`에는 무부하 및 패턴 적용 시 학습 시간과 재배분 횟수가, `pattern-events.csv`에는 저하 구간의 첫 재배분까지 걸린 스텝과 저하·회복 구간별 처리량이 들어간다. 첫 재배분까지 걸린 스텝은 구간이 시작된 뒤 생성되어 그 구간에서 적용된 변경을 집계한다.
+
+## 보관한 Grafana 내보내기
+
+- [무부하 9회 요약](results/grafana-export/no-load/summary.csv)
+- [부하 9회 요약](results/grafana-export/load/summary.csv)
+- [CPU 경합 패턴 원본](inputs/patterns/pattern-36018ffe1aeb4592.json)
+
+두 요약은 2026년 12월 11일의 20 epoch, 글로벌 배치 768 실행 중 각 비교군의 실행 1회를 시간순으로 정리했다. 부하 9회는 모두 같은 패턴을 사용한다. 각 조건 폴더의 `grafana-data.tar.gz`에는 실행 설정, Worker 원자료, Grafana 대시보드 시계열을 포함한다.

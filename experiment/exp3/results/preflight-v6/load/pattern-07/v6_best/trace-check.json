@@ -1,0 +1,7 @@
+{
+  "rows": 70,
+  "evaluations": 59,
+  "ready": 59,
+  "selected_detector": "exp3_stage2_calculators.exp2_rex_v6.rex_v6:REXV6FourStepEvaluationCalculator",
+  "detecting_evaluations": 7
+}

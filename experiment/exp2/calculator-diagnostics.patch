@@ -1,0 +1,684 @@
+--- a/exp1_live_calculators/.support/exp1_v6_interpolation/.support/_profile_interpolation.py
++++ b/exp1_live_calculators/.support/exp1_v6_interpolation/.support/_profile_interpolation.py
+@@ -2,4 +2,6 @@
+ 
+ from bisect import bisect_right
++
++from calculator.diagnostics import record
+ 
+ 
+@@ -34,4 +36,8 @@
+         derivatives[-1] = endpoint_slope(widths[-1], widths[-2], slopes[-1], slopes[-2])
+ 
++    record("profile_model", model="pchip" if cubic else "linear", knots=points,
++           slopes_seconds_per_sample=derivatives if cubic else slopes,
++           batch_limit=limit)
++
+     def predict(size):
+         index = min(len(widths) - 1, max(0, bisect_right(sizes, size) - 1))
+--- a/exp1_live_calculators/.support/exp1_v6_interpolation/.support/omnilearn.py
++++ b/exp1_live_calculators/.support/exp1_v6_interpolation/.support/omnilearn.py
+@@ -3,4 +3,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import (
+@@ -160,5 +161,7 @@
+ 
+         changed = self.update_reference(bundle, windows)
+-        if not self.should_search(changed):
++        search = self.should_search(changed)
++        record("allocation_gate", current=current, reference_changed=changed, search=search)
++        if not search:
+             return decision(current, current)
+ 
+@@ -176,4 +179,8 @@
+             else max(size * cost for size, cost in zip(proposal, costs))
+         )
++        record("allocation_gain_filter", current=current, candidate=proposal,
++               current_seconds=current_time, predicted_seconds=proposed_time,
++               minimum_gain=self.minimum_gain,
++               accepted=proposed_time < current_time * (1 - self.minimum_gain))
+         if proposed_time >= current_time * (1 - self.minimum_gain):
+             return decision(current, current)
+--- a/exp1_live_calculators/.support/exp1_v6_interpolation/.support/v5.py
++++ b/exp1_live_calculators/.support/exp1_v6_interpolation/.support/v5.py
+@@ -4,4 +4,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import configuration, decision
+@@ -46,8 +47,14 @@
+         fast = min(range(len(current)), key=med.__getitem__)
+         breaches = sum(row[slow] - row[fast] > 0.06 * fmean(row) for row in samples)
+-        if not self.continue_correction(breaches):
++        continued = self.continue_correction(breaches)
++        record("correction_gate", breaches=breaches, continued=continued,
++               observed_window=len(samples), remaining_moves=self.remaining,
++               measured_times_seconds=med)
++        if not continued:
+             return proposal
+         if self.should_rollback(current, med):
+             previous = self.anchor[1]
++            record("correction_rollback", current=current, restore=previous,
++                   measured_times_seconds=med, anchor=self.anchor)
+             self.anchor = None
+             self.remaining = 0
+@@ -138,10 +145,15 @@
+             for rows, batch in zip(records, current)
+         )
++        record("cost_model_gate", current=current, observations_required=4,
++               observations_by_rank=[len(rows) for rows in records], ready=self.profile_ready)
+         if self.profile_ready:
+             self.scaled_curves = []
+-            for curve, batch, values in zip(
+-                self.profile_curves, current, read_times(bundle, 4)
++            for rank, (curve, batch, values) in enumerate(
++                zip(self.profile_curves, current, read_times(bundle, 4))
+             ):
+                 factor = median(values) / curve[batch - 1]
++                record("cost_model_update", rank=rank, batch_size=batch,
++                       predicted_seconds=curve[batch - 1], samples_seconds=values,
++                       scale_factor=factor)
+                 self.scaled_curves.append([value * factor for value in curve])
+ 
+@@ -243,4 +255,7 @@
+         radius = self.radius if self.adaptive else 3
+         best, best_time = self.search_correction(current, limits, med, slopes, radius)
++        record("correction_candidate", current=current, candidate=best, radius=radius,
++               marginal_costs_seconds_per_sample=slopes, measured_times_seconds=med,
++               predicted_time_seconds=best_time)
+         self.expected = (max(med), max(med) - best_time) if best != current else None
+         return best
+--- a/exp1_live_calculators/.support/exp1_v6_interpolation/v6.py
++++ b/exp1_live_calculators/.support/exp1_v6_interpolation/v6.py
+@@ -3,4 +3,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ 
+@@ -221,5 +222,6 @@
+                 >= self.short_direction_samples
+             )
+-            short_change = separated and mann_whitney_p(anchor, times) <= 0.05
++            p_value = mann_whitney_p(anchor, times) if separated else None
++            short_change = p_value is not None and p_value <= 0.05
+             sustained = False
+             if steps[0] > previous_end:
+@@ -231,4 +233,8 @@
+                 saved["slow_windows"] = saved.get("slow_windows", 0) + 1 if slow else 0
+                 sustained = saved["slow_windows"] >= self.persistent_slowdown_windows
++            record("rolling_detection", rank=rank, step=last,
++                   baseline_seconds=baseline, samples_seconds=times,
++                   minimum_shift=self.minimum_shift, p_value=p_value, alpha=0.05,
++                   short_signal=short_change, sustained_signal=sustained)
+             if short_change or sustained:
+                 saved.update(end=last, times=times, slow_windows=0)
+@@ -254,5 +260,8 @@
+         times = [median(values) for values in zip(*samples)]
+         slow = max(range(len(current)), key=times.__getitem__)
+-        if not self.has_imbalance(samples, current, limits, slow):
++        imbalance = self.has_imbalance(samples, current, limits, slow)
++        record("v6_imbalance", measured_times_seconds=times, slow_rank=slow,
++               threshold=self.imbalance_threshold, triggered=imbalance)
++        if not imbalance:
+             return changed
+ 
+--- a/exp1_live_calculators/.support/rex.py
++++ b/exp1_live_calculators/.support/rex.py
+@@ -7,4 +7,5 @@
+ from statistics import median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import (
+@@ -151,4 +152,5 @@
+         self.reset_detection()
+         self.profiles = profile_points(observations)
++        record("profile_model", model="natural_cubic_spline", knots_by_rank=self.profiles)
+         self.online = [[] for _ in self.profiles]
+         current, budget = context["initial_allocation"], context["global_batch_size"]
+@@ -196,4 +198,8 @@
+             p_short = mann_whitney_p(short[: SHORT // 2], short[SHORT // 2 :])
+             p_long = mann_whitney_p(long[: LONG // 2], long[LONG // 2 :])
++            record("mann_whitney", step=step, rank=group["rank"],
++                   metric="local_work_seconds", short_window=SHORT, long_window=LONG,
++                   p_short=p_short, p_long=p_long, alpha_short=ALPHA_SHORT,
++                   alpha_long=ALPHA_LONG, detected=p_short <= ALPHA_SHORT and p_long <= ALPHA_LONG)
+             if p_short <= ALPHA_SHORT and p_long <= ALPHA_LONG:
+                 direction = (
+@@ -232,4 +238,7 @@
+             return decision(current, suggested)
+         candidates = candidate_allocations(current, suggested, limits)
++        record("allocation_search_started", objective="predicted_slowest_worker",
++               candidate_count=len(candidates), current=current, suggested=suggested,
++               limits=limits, measured_seconds=recent, scale_factors=factors)
+         scores = []
+         for i, (curve, factor) in enumerate(zip(curves, factors)):
+@@ -258,4 +267,6 @@
+             ),
+         )
++        record("allocation_selected", candidate=best,
++               acquisition_scores_by_rank=[score[size] for score, size in zip(scores, best)])
+         return decision(current, list(best))
+ 
+--- a/exp1_live_calculators/_rex_triggers.py
++++ b/exp1_live_calculators/_rex_triggers.py
+@@ -4,4 +4,5 @@
+ """
+ 
++from calculator.diagnostics import record
+ from copy import deepcopy
+ from dataclasses import replace
+@@ -106,4 +107,7 @@
+             )
+             self.scores[rank] = max(0.0, self.scores[rank] + increment)
++            record("trigger_score", trigger="cusum", rank=rank, error_seconds=error,
++                   increment_seconds=increment, score_seconds=self.scores[rank],
++                   threshold_seconds=self.cusum_threshold_seconds)
+             return self.scores[rank] >= self.cusum_threshold_seconds
+         if self.trigger == "integral":
+@@ -113,4 +117,7 @@
+             )
+             self.scores[rank] = self.integral_decay * self.scores[rank] + increment
++            record("trigger_score", trigger="integral", rank=rank, error_seconds=error,
++                   increment_seconds=increment, score_seconds=self.scores[rank],
++                   threshold_seconds=self.integral_threshold_seconds, decay=self.integral_decay)
+             return self.scores[rank] >= self.integral_threshold_seconds
+         return False
+@@ -199,4 +206,6 @@
+                 work = row["local_work_seconds"]
+                 reference = curves[rank][size - 1] * self.reference_factors[rank]
++                record("trigger_input", step=step, rank=rank, batch_size=size,
++                       observed_seconds=work, predicted_seconds=reference)
+                 detected = self._observe(rank, work - reference)
+                 self.signal = self.signal or detected
+@@ -213,4 +222,9 @@
+         periodic = self.period_steps > 0 and elapsed >= self.period_steps
+         reevaluate = self.mann_whitney_signal or self.signal or periodic
++        record("detection_gate", step=bundle["step"], trigger=self.trigger,
++               periodic=periodic, period_steps=self.period_steps, elapsed_steps=elapsed,
++               cooldown_steps=self.cooldown_steps, recent_ready=all(self.recent),
++               mann_whitney=self.mann_whitney_signal, supplemental_signal=self.signal,
++               accepted=reevaluate and elapsed >= self.cooldown_steps and all(self.recent))
+         if elapsed < self.cooldown_steps or not all(self.recent) or not reevaluate:
+             return False
+@@ -257,4 +271,8 @@
+             "accepted": accepted,
+         }
++        record("allocation_gain_filter", current=current, candidate=proposed,
++               measured_times_seconds=times, predicted_times_seconds=predicted,
++               margin=self.prediction_margin, horizon_steps=self.benefit_horizon_steps,
++               **self.last_gain)
+         if accepted:
+             self.pending_reference = {"allocation": proposed[:], "factors": factors}
+--- a/exp1_live_calculators/rex_confirmed.py
++++ b/exp1_live_calculators/rex_confirmed.py
+@@ -3,4 +3,5 @@
+ from copy import deepcopy
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._rex_triggers import REXTriggerMixin
+@@ -55,6 +56,9 @@
+             candidate = self.short_candidates[rank]
+             if candidate is not None and step > candidate["expires_step"]:
++                record("confirmation_expired", rank=rank, step=step, candidate=candidate)
+                 candidate = None
+             if len(rows) < SHORT:
++                record("detection_gate", rank=rank, step=step, reason="short_window_ineligible",
++                       available_samples=len(rows), required_samples=SHORT)
+                 self.short_candidates[rank] = candidate
+                 continue
+@@ -76,7 +80,16 @@
+             self.short_candidates[rank] = candidate
+             if candidate is None or len(values) < LONG:
++                record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                       p_long=None, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                       short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                       candidate=candidate, available_samples=len(values), confirmed=False)
+                 continue
+             p_long, long_direction = window_change(values[-LONG:])
+-            if p_long <= ALPHA_LONG and long_direction == candidate["direction"]:
++            confirmed_now = p_long <= ALPHA_LONG and long_direction == candidate["direction"]
++            record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                   p_long=p_long, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                   short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                   long_direction=long_direction, candidate=candidate, confirmed=confirmed_now)
++            if confirmed_now:
+                 confirmed.append(
+                     {
+--- a/exp2_rex_v6/rex.py
++++ b/exp2_rex_v6/rex.py
+@@ -7,4 +7,5 @@
+ from statistics import median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import (
+@@ -135,4 +136,5 @@
+         self.reset_detection()
+         self.profiles = profile_points(observations)
++        record("profile_model", model="natural_cubic_spline", knots_by_rank=self.profiles)
+         self.online = [[] for _ in self.profiles]
+         current, budget = context['initial_allocation'], context['global_batch_size']
+@@ -170,4 +172,8 @@
+             p_short = mann_whitney_p(short[:SHORT // 2], short[SHORT // 2:])
+             p_long = mann_whitney_p(long[:LONG // 2], long[LONG // 2:])
++            record("mann_whitney", step=step, rank=group["rank"],
++                   metric="local_work_seconds", short_window=SHORT, long_window=LONG,
++                   p_short=p_short, p_long=p_long, alpha_short=ALPHA_SHORT,
++                   alpha_long=ALPHA_LONG, detected=p_short <= ALPHA_SHORT and p_long <= ALPHA_LONG)
+             if p_short <= ALPHA_SHORT and p_long <= ALPHA_LONG:
+                 direction = 'straggler' if sum(long[LONG // 2:]) > sum(long[:LONG // 2]) else 'recovered'
+@@ -190,4 +196,7 @@
+             return decision(current, suggested)
+         candidates = candidate_allocations(current, suggested, limits)
++        record("allocation_search_started", objective="predicted_slowest_worker",
++               candidate_count=len(candidates), current=current, suggested=suggested,
++               limits=limits, measured_seconds=recent, scale_factors=factors)
+         scores = []
+         for i, (curve, factor) in enumerate(zip(curves, factors)):
+@@ -198,4 +207,6 @@
+         best = min(candidates, key=lambda sizes: (max(score[size] for score, size in zip(scores, sizes)),
+                                                  sum(abs(a - b) for a, b in zip(current, sizes)), sizes))
++        record("allocation_selected", candidate=best,
++               acquisition_scores_by_rank=[score[size] for score, size in zip(scores, best)])
+         return decision(current, list(best))
+ 
+--- a/exp2_rex_v6/rex_v6.py
++++ b/exp2_rex_v6/rex_v6.py
+@@ -5,4 +5,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ 
+@@ -30,4 +31,6 @@
+         step, attempt = bundle['step'], bundle['run_id']
+         if (step + 1) % self.detection_interval:
++            record("detection_gate", step=step, interval_steps=self.detection_interval,
++                   reason="outside_detection_interval")
+             return False
+         if attempt == self.attempt and self.last_step is not None and step <= self.last_step:
+@@ -63,5 +66,6 @@
+         baseline = median(anchor['times'])
+         separated = min(times) > 1.08 * baseline or max(times) < .92 * baseline
+-        short = separated and mann_whitney_p(anchor['times'], times) <= .05
++        p_value = mann_whitney_p(anchor['times'], times) if separated else None
++        short = p_value is not None and p_value <= .05
+         slow = min(times) > baseline and median(times) > 1.04 * baseline
+         # Evaluate every step, but require two adjacent, non-overlapping windows
+@@ -71,4 +75,8 @@
+         if slow:
+             anchor['slow_ends'].append(step)
++        record("rolling_detection", step=step, rank=int(key), batch_size=batch,
++               baseline_seconds=baseline, baseline_step=anchor["step"],
++               samples_seconds=times, p_value=p_value, alpha=0.05,
++               separated=separated, short_signal=short, sustained_signal=sustained)
+         if short or sustained:
+             anchor.update(step=step, times=times, slow_ends=[])
+--- a/paper_baselines/.support/lbb.py
++++ b/paper_baselines/.support/lbb.py
+@@ -5,4 +5,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import (
+@@ -32,4 +33,6 @@
+     ]
+     coefficients = solve(matrix, vector)
++    record("profile_model", model="cubic_polynomial", knots=points,
++           batch_scale=scale, coefficients=coefficients)
+     return scale, coefficients
+ 
+@@ -226,4 +229,7 @@
+         fast = min(range(len(times)), key=times.__getitem__)
+         spread = (times[slow] - times[fast]) / fmean(times)
++        record("lbb_spread", measured_times_seconds=times, spread=spread,
++               slow_rank=slow, fast_rank=fast, fine_threshold=self.fine_threshold,
++               rapid_threshold=self.rapid_threshold)
+         if spread <= self.fine_threshold:
+             return decision(current, current)
+@@ -238,5 +244,8 @@
+             curves = rapid_curves(startup_costs, times, current, limits)
+             self.last_rapid_step = step
+-            return decision(current, minimize_spread(curves, budget, current))
++            candidate = minimize_spread(curves, budget, current)
++            record("lbb_rebalance", mode="rapid", candidate=candidate,
++                   predicted_times_seconds=[curve[size - 1] for curve, size in zip(curves, candidate)])
++            return decision(current, candidate)
+ 
+         if current[slow] <= 1 or current[fast] >= limits[fast]:
+@@ -245,4 +254,5 @@
+         proposal[slow] -= 1
+         proposal[fast] += 1
++        record("lbb_rebalance", mode="fine", candidate=proposal, transferred_samples=1)
+         return decision(current, proposal)
+ 
+--- a/paper_baselines/.support/omnilearn.py
++++ b/paper_baselines/.support/omnilearn.py
+@@ -3,4 +3,5 @@
+ from statistics import fmean
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from ._benchmark import configuration, decision, metrics, requirement, round_budget
+@@ -35,8 +36,14 @@
+         average = fmean(means)
+         targets = []
+-        for size, work in zip(current, means):
+-            candidate = size * (average / work)
+-            if abs(candidate - size) / candidate < self.deadband_threshold:
+-                candidate = size
++        for rank, (size, work) in enumerate(zip(current, means)):
++            raw_candidate = size * (average / work)
++            relative_change = abs(raw_candidate - size) / raw_candidate
++            candidate = size if relative_change < self.deadband_threshold else raw_candidate
++            record("omnilearn_rank", rank=rank, batch_size=size,
++                   compute_seconds=work, average_seconds=average,
++                   proportional_target=raw_candidate, relative_change=relative_change,
++                   deadband=self.deadband_threshold, target=candidate)
+             targets.append(candidate)
+-        return decision(current, round_budget(targets, budget, limits))
++        projected = round_budget(targets, budget, limits)
++        record("allocation_projected", targets=targets, candidate=projected, limits=limits)
++        return decision(current, projected)
+--- a/paper_baselines/rex_reference.py
++++ b/paper_baselines/rex_reference.py
+@@ -5,4 +5,5 @@
+ from statistics import fmean, median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ 
+@@ -90,4 +91,6 @@
+ 
+     scores = [objective(even)]
++    record("allocation_search_started", objective="predicted_rii",
++           candidate_count=len(pool), iterations=iterations, current=current, limits=limits)
+     for _ in range(min(iterations, len(remaining))):
+         average = fmean(scores)
+@@ -110,4 +113,8 @@
+         samples.append(candidate)
+         scores.append(objective(candidate))
++        record("allocation_candidate", candidate=candidate, cost_seconds=scores[-1],
++               gp_length=length, predicted_times_seconds=[
++                   curve[size - 1] for curve, size in zip(curves, candidate)
++               ])
+     return list(
+         min(
+@@ -152,4 +159,5 @@
+         self.reset_detection()
+         self.profiles = profile_points(observations)
++        record("profile_model", model="natural_cubic_spline", knots_by_rank=self.profiles)
+         current = context["initial_allocation"]
+         budget, limits = context["global_batch_size"], context["worker_batch_limits"]
+@@ -180,4 +188,5 @@
+         long = self.epoch_steps or self.inferred_epoch_steps
+         if not long:
++            record("detection_gate", step=step, reason="epoch_length_unknown")
+             return False
+         if not 4 <= long <= self.history_size:
+@@ -193,11 +202,22 @@
+                 or any(row["step"] != step - long + 1 + i for i, row in enumerate(rows))
+             ):
++                record("detection_gate", step=step, rank=group["rank"],
++                       reason="window_ineligible", required_samples=long,
++                       available_samples=len(rows),
++                       first_step=rows[0]["step"] if rows else None,
++                       last_detection_step=self.detected_until.get(key))
+                 continue
+             times = [row["iteration_seconds"] for row in rows]
+             recent = times[-short:]
+-            if (
+-                mann_whitney_p(recent[: short // 2], recent[short // 2 :]) <= 0.10
+-                and mann_whitney_p(times[: long // 2], times[long // 2 :]) <= 0.05
+-            ):
++            p_short = mann_whitney_p(recent[: short // 2], recent[short // 2 :])
++            p_long = (
++                mann_whitney_p(times[: long // 2], times[long // 2 :])
++                if p_short <= 0.10 else None
++            )
++            detected = p_long is not None and p_long <= 0.05
++            record("mann_whitney", step=step, rank=group["rank"], metric="iteration_seconds",
++                   short_window=short, long_window=long, p_short=p_short, p_long=p_long,
++                   alpha_short=0.10, alpha_long=0.05, detected=detected)
++            if detected:
+                 self.detected_until[key] = step
+                 changed = True
+@@ -217,4 +237,7 @@
+             factor = median(samples) / curve[size - 1] if samples else 1.0
+             curves.append([time * factor for time in curve])
++            record("cost_model_update", rank=group["rank"], batch_size=size,
++                   reference_seconds=curve[size - 1], measured_samples_seconds=samples,
++                   scale_factor=factor)
+         return decision(
+             current,
+--- a/v6_rex_confirmed_correction_variants_upload.py
++++ b/v6_rex_confirmed_correction_variants_upload.py
+@@ -1,4 +1,5 @@
+ """Standalone NGDS calculator for the remote cluster SDK."""
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator, MetricRequirement
+ 
+@@ -171,4 +172,6 @@
+     vector = [sum(row[k] * t for row, (_, t) in zip(powers, points)) for k in range(degree + 1)]
+     coefficients = solve(matrix, vector)
++    record("profile_model", model="cubic_polynomial", knots=points,
++           batch_scale=scale, coefficients=coefficients)
+     return scale, coefficients
+ 
+@@ -331,5 +334,8 @@
+ 
+         changed = self.update_reference(bundle, windows)
+-        if not self.should_search(changed):
++        search = self.should_search(changed)
++        record("allocation_gate", current=current, reference_changed=changed,
++               observed_window=self.observation_count, search=search)
++        if not search:
+             return decision(current, current)
+ 
+@@ -344,4 +350,8 @@
+         proposed_time = (max(curve[size - 1] for curve, size in zip(curves, proposal))
+                          if curves is not None else max(size * cost for size, cost in zip(proposal, costs)))
++        record("allocation_gain_filter", current=current, candidate=proposal,
++               current_seconds=current_time, predicted_seconds=proposed_time,
++               minimum_gain=self.minimum_gain,
++               accepted=proposed_time < current_time * (1 - self.minimum_gain))
+         if proposed_time >= current_time * (1 - self.minimum_gain):
+             return decision(current, current)
+@@ -488,8 +498,14 @@
+         fast = min(range(len(current)), key=med.__getitem__)
+         breaches = sum(row[slow] - row[fast] > .06 * fmean(row) for row in samples)
+-        if not self.continue_correction(breaches):
++        continued = self.continue_correction(breaches)
++        record("correction_gate", breaches=breaches, continued=continued,
++               observed_window=len(samples), remaining_moves=self.remaining,
++               measured_times_seconds=med)
++        if not continued:
+             return proposal
+         if self.should_rollback(current, med):
+             previous = self.anchor[1]
++            record("correction_rollback", current=current, restore=previous,
++                   measured_times_seconds=med, anchor=self.anchor)
+             self.anchor = None
+             self.remaining = 0
+@@ -571,8 +587,15 @@
+             for rows, batch in zip(records, current)
+         )
++        record("cost_model_gate", current=current, observations_required=4,
++               observations_by_rank=[len(rows) for rows in records], ready=self.profile_ready)
+         if self.profile_ready:
+             self.scaled_curves = []
+-            for curve, batch, values in zip(self.profile_curves, current, read_times(bundle, 4)):
+-                factor = median(values) / curve[batch-1]
++            for rank, (curve, batch, values) in enumerate(
++                zip(self.profile_curves, current, read_times(bundle, 4))
++            ):
++                factor = median(values) / curve[batch - 1]
++                record("cost_model_update", rank=rank, batch_size=batch,
++                       predicted_seconds=curve[batch - 1], samples_seconds=values,
++                       scale_factor=factor)
+                 self.scaled_curves.append([value * factor for value in curve])
+ 
+@@ -655,4 +678,7 @@
+         radius = self.radius if self.adaptive else 3
+         best, best_time = self.search_correction(current, limits, med, slopes, radius)
++        record("correction_candidate", current=current, candidate=best, radius=radius,
++               marginal_costs_seconds_per_sample=slopes, measured_times_seconds=med,
++               predicted_time_seconds=best_time)
+         self.expected = (max(med), max(med)-best_time) if best != current else None
+         return best
+@@ -1108,6 +1134,9 @@
+             candidate = self.short_candidates[rank]
+             if candidate is not None and step > candidate['expires_step']:
++                record("confirmation_expired", rank=rank, step=step, candidate=candidate)
+                 candidate = None
+             if len(rows) < SHORT:
++                record("detection_gate", rank=rank, step=step, reason="short_window_ineligible",
++                       available_samples=len(rows), required_samples=SHORT)
+                 self.short_candidates[rank] = candidate
+                 continue
+@@ -1125,7 +1154,16 @@
+             self.short_candidates[rank] = candidate
+             if candidate is None or len(values) < LONG:
++                record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                       p_long=None, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                       short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                       candidate=candidate, available_samples=len(values), confirmed=False)
+                 continue
+             p_long, long_direction = window_change(values[-LONG:])
+-            if p_long <= ALPHA_LONG and long_direction == candidate['direction']:
++            confirmed_now = p_long <= ALPHA_LONG and long_direction == candidate['direction']
++            record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                   p_long=p_long, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                   short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                   long_direction=long_direction, candidate=candidate, confirmed=confirmed_now)
++            if confirmed_now:
+                 confirmed.append({'rank': rank, **candidate, 'confirmed_step': step, 'p_long': p_long})
+                 self.short_candidates[rank] = None
+--- a/v6_rex_confirmed_upload.py
++++ b/v6_rex_confirmed_upload.py
+@@ -1,4 +1,5 @@
+ """Standalone NGDS calculator for the remote cluster SDK."""
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator, MetricRequirement
+ 
+@@ -171,4 +172,6 @@
+     vector = [sum(row[k] * t for row, (_, t) in zip(powers, points)) for k in range(degree + 1)]
+     coefficients = solve(matrix, vector)
++    record("profile_model", model="cubic_polynomial", knots=points,
++           batch_scale=scale, coefficients=coefficients)
+     return scale, coefficients
+ 
+@@ -331,5 +334,8 @@
+ 
+         changed = self.update_reference(bundle, windows)
+-        if not self.should_search(changed):
++        search = self.should_search(changed)
++        record("allocation_gate", current=current, reference_changed=changed,
++               observed_window=self.observation_count, search=search)
++        if not search:
+             return decision(current, current)
+ 
+@@ -344,4 +350,8 @@
+         proposed_time = (max(curve[size - 1] for curve, size in zip(curves, proposal))
+                          if curves is not None else max(size * cost for size, cost in zip(proposal, costs)))
++        record("allocation_gain_filter", current=current, candidate=proposal,
++               current_seconds=current_time, predicted_seconds=proposed_time,
++               minimum_gain=self.minimum_gain,
++               accepted=proposed_time < current_time * (1 - self.minimum_gain))
+         if proposed_time >= current_time * (1 - self.minimum_gain):
+             return decision(current, current)
+@@ -486,8 +496,14 @@
+         fast = min(range(len(current)), key=med.__getitem__)
+         breaches = sum(row[slow] - row[fast] > .06 * fmean(row) for row in samples)
+-        if not self.continue_correction(breaches):
++        continued = self.continue_correction(breaches)
++        record("correction_gate", breaches=breaches, continued=continued,
++               observed_window=len(samples), remaining_moves=self.remaining,
++               measured_times_seconds=med)
++        if not continued:
+             return proposal
+         if self.should_rollback(current, med):
+             previous = self.anchor[1]
++            record("correction_rollback", current=current, restore=previous,
++                   measured_times_seconds=med, anchor=self.anchor)
+             self.anchor = None
+             self.remaining = 0
+@@ -569,8 +585,15 @@
+             for rows, batch in zip(records, current)
+         )
++        record("cost_model_gate", current=current, observations_required=4,
++               observations_by_rank=[len(rows) for rows in records], ready=self.profile_ready)
+         if self.profile_ready:
+             self.scaled_curves = []
+-            for curve, batch, values in zip(self.profile_curves, current, read_times(bundle, 4)):
+-                factor = median(values) / curve[batch-1]
++            for rank, (curve, batch, values) in enumerate(
++                zip(self.profile_curves, current, read_times(bundle, 4))
++            ):
++                factor = median(values) / curve[batch - 1]
++                record("cost_model_update", rank=rank, batch_size=batch,
++                       predicted_seconds=curve[batch - 1], samples_seconds=values,
++                       scale_factor=factor)
+                 self.scaled_curves.append([value * factor for value in curve])
+ 
+@@ -653,4 +676,7 @@
+         radius = self.radius if self.adaptive else 3
+         best, best_time = self.search_correction(current, limits, med, slopes, radius)
++        record("correction_candidate", current=current, candidate=best, radius=radius,
++               marginal_costs_seconds_per_sample=slopes, measured_times_seconds=med,
++               predicted_time_seconds=best_time)
+         self.expected = (max(med), max(med)-best_time) if best != current else None
+         return best
+@@ -1106,6 +1132,9 @@
+             candidate = self.short_candidates[rank]
+             if candidate is not None and step > candidate['expires_step']:
++                record("confirmation_expired", rank=rank, step=step, candidate=candidate)
+                 candidate = None
+             if len(rows) < SHORT:
++                record("detection_gate", rank=rank, step=step, reason="short_window_ineligible",
++                       available_samples=len(rows), required_samples=SHORT)
+                 self.short_candidates[rank] = candidate
+                 continue
+@@ -1123,7 +1152,16 @@
+             self.short_candidates[rank] = candidate
+             if candidate is None or len(values) < LONG:
++                record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                       p_long=None, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                       short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                       candidate=candidate, available_samples=len(values), confirmed=False)
+                 continue
+             p_long, long_direction = window_change(values[-LONG:])
+-            if p_long <= ALPHA_LONG and long_direction == candidate['direction']:
++            confirmed_now = p_long <= ALPHA_LONG and long_direction == candidate['direction']
++            record("confirmation_test", rank=rank, step=step, p_short=p_short,
++                   p_long=p_long, alpha_short=ALPHA_SHORT, alpha_long=ALPHA_LONG,
++                   short_window=SHORT, long_window=LONG, short_direction=short_direction,
++                   long_direction=long_direction, candidate=candidate, confirmed=confirmed_now)
++            if confirmed_now:
+                 confirmed.append({'rank': rank, **candidate, 'confirmed_step': step, 'p_long': p_long})
+                 self.short_candidates[rank] = None
+--- a/v6_rex_profile.py
++++ b/v6_rex_profile.py
+@@ -5,4 +5,5 @@
+ from statistics import median
+ 
++from calculator.diagnostics import record
+ from calculator.api import AllocationCalculator
+ from exp1_live_calculators.exp1_v6_interpolation.v6 import V6
+@@ -34,4 +35,6 @@
+     ]
+     coefficients = solve(matrix, vector)
++    record("profile_model", model="cubic_polynomial", knots=points,
++           batch_scale=scale, coefficients=coefficients)
+     tail = max(0.0, sum(k * a for k, a in enumerate(coefficients)))
+ 
