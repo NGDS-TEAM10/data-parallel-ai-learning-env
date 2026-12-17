@@ -17,6 +17,8 @@ V6 통합본은 `V6REXProfileLBBCubic`을 상속한다. 선택한 감지기에 �
 실행기는 공유 플랫폼의 활성 학습과 정리가 끝날 때까지 기다린다. 관리 VM에 8 GiB 미만이 남거나 실험 노드가 준비되지 않으면 제출을 보류한다. Mac 감시가 5 GiB 미만을 확인하면 다음 제출을 보류하고 7 GiB 이상으로 복구되면 재개한다. 확인한 원자료는 Mac의 이 실험 폴더에 동기화한다.
 
 
+[Calculator 설계](../../docs/calculator/design.md) · [최종 Calculator 등록 및 재현](../../docs/calculator/reproduce.md)
+
 ## 결과와 원자료
 
 - [최종 보고서](results/REPORT.md) · [패턴 입력 00–09](inputs/patterns) · [감지 로직 선정 기록](results/selection.json)
