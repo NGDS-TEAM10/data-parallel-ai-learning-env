@@ -9,6 +9,11 @@
 | [사용자 매뉴얼](docs/user-manual.md) | 실제 Grafana 화면으로 보는 학습 실행, 결과와 지표 내보내기, 테스트 패턴, 구현 파일 관리 |
 | [시스템 설치 및 운영 매뉴얼](docs/installation-and-operations.md) | 시스템 구성도, 관리·컴퓨팅 노드 설치, GPU 준비, 이미지 배포, 설치 확인, 업데이트, 데이터 보관 |
 
+## Calculator
+
+- [개선 설계와 동작](docs/calculator/design.md)
+- [Exp3 최종 Calculator 재현](docs/calculator/reproduce.md)
+
 ## 프로젝트 구조
 
 ```text
